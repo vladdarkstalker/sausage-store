@@ -5,19 +5,21 @@ pipeline {
         pollSCM('H/5 * * * *') // Запускать будем автоматически по крону примерно раз в 5 минут
     }
 
-    stage('Check Maven and NodeJS') {
-        steps {
-            sh '''
-                mvn -v || echo "❌ Maven НЕ найден"
-                node -v || echo "❌ NodeJS НЕ найден"
-            '''
-        }
-    }
-
     tools {
         // maven 'maven-3.8.1'
         // jdk 'jdk16'
         nodejs 'node-16' // А NodeJS нужен для фронта
+    }
+
+    stages {
+        stage('Check Maven and NodeJS') {
+            steps {
+                sh '''
+                    mvn -v || echo "❌ Maven НЕ найден"
+                    node -v || echo "❌ NodeJS НЕ найден"
+                '''
+            }
+        }
     }
 
     stages {
