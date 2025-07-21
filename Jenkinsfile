@@ -47,7 +47,7 @@ pipeline {
 				--data '{"chat_id": "-1002540481359", "text": "Владислав Заволженский собрал приложение."}' \
 				https://api.telegram.org/5933756043:AAE8JLL5KIzgrNBeTP5e-1bkbJy4YRoeGjs/sendMessage 
                 	'''
-	
+                }
 			}
 		}
 	}
