@@ -11,30 +11,13 @@ pipeline {
         nodejs 'node-16'
     }
 
-    environment {
-        MAVEN_OPTS = "-Dmaven.repo.local=$HOME/.m2/repository"
-    }
-
-
     stages {
-        stage('Check Maven and NodeJS') {
-            steps {
-                sh '''
-                    MAVEN_VERSION=3.8.1
-                    curl -fsSL https://archive.apache.org/dist/maven/maven-3/${MAVEN_VERSION}/binaries/apache-maven-${MAVEN_VERSION}-bin.tar.gz -o maven.tar.gz
-                    tar -xzf maven.tar.gz
-                    export PATH=$PWD/apache-maven-${MAVEN_VERSION}/bin:$PATH
-                    mvn -v
-                '''
-            }
-        }
 
         stage('Build & Test backend') {
             steps {
                 dir("backend") {
                     sh '''
-                        export PATH=$WORKSPACE/apache-maven-3.8.1/bin:$PATH
-                        mvn package
+                        mvn -o clean package
                     '''
                 }
             }
