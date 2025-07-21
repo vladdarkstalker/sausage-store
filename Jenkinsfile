@@ -12,16 +12,25 @@ pipeline {
     }
 
     stages {
-        stage('Build & Test backend') {
+        stage('Install Maven') {
             steps {
-                dir("backend") { // Переходим в папку backend
-                    sh 'mvn package' // Собираем мавеном бэкенд
-                }
+                sh """
+                    mkdir -p "${WORKSPACE}/.maven"
+                    curl -L --retry 3 --retry-delay 5 https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.8.1/apache-maven-3.8.1-bin.tar.gz -o "${WORKSPACE}/maven.tar.gz"
+                    tar -xzf "${WORKSPACE}/maven.tar.gz" -C "${WORKSPACE}/.maven"
+                    rm -f "${WORKSPACE}/maven.tar.gz"
+                """
+            }
+        }
+
+        stage('Build') {
+            steps {
+                sh "${WORKSPACE}/.maven/apache-maven-3.8.1/bin/mvn -s settings.xml package"
             }
 
             post {
                 success {
-                    junit 'backend/target/surefire-reports/**/*.xml' // Передадим результаты тестов в Jenkins
+                    junit 'backend/target/surefire-reports/**/*.xml'
                 }
             }
         }
@@ -29,8 +38,8 @@ pipeline {
         stage('Build frontend') {
             steps {
                 dir("frontend") {
-                    sh 'npm install' // Для фронта сначала загрузим все сторонние зависимости
-                    sh 'npm run build' // Запустим сборку
+                    sh 'npm install'
+                    sh 'npm run build'
                 }
             }
         }
