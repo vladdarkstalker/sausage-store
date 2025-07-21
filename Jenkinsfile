@@ -1,31 +1,36 @@
 pipeline {
-    agent {
-        docker {
-            image 'maven:3.8.1-openjdk-16' // Maven + JDK внутри контейнера
-        }
-    }
+    agent any // Выбираем Jenkins агента, на котором будет происходить сборка: нам нужен любой
 
     triggers {
-        pollSCM('H/5 * * * *') // Запускать автоматически каждые 5 минут
+        pollSCM('H/5 * * * *') // Запускать будем автоматически по крону примерно раз в 5 минут
+    }
+
+    stage('Check Maven and NodeJS') {
+        steps {
+            sh '''
+                mvn -v || echo "❌ Maven НЕ найден"
+                node -v || echo "❌ NodeJS НЕ найден"
+            '''
+        }
     }
 
     tools {
         // maven 'maven-3.8.1'
         // jdk 'jdk16'
-        nodejs 'node-16' // NodeJS нужен для фронта
+        nodejs 'node-16' // А NodeJS нужен для фронта
     }
 
     stages {
         stage('Build & Test backend') {
             steps {
                 dir("backend") { // Переходим в папку backend
-                    sh 'mvn package' // Собираем Maven-проект
+                    sh 'mvn package' // Собираем мавеном бэкенд
                 }
             }
 
             post {
                 success {
-                    junit 'backend/target/surefire-reports/**/*.xml' // Отправляем тесты в Jenkins
+                    junit 'backend/target/surefire-reports/**/*.xml' // Передадим результаты тестов в Jenkins
                 }
             }
         }
@@ -33,8 +38,8 @@ pipeline {
         stage('Build frontend') {
             steps {
                 dir("frontend") {
-                    sh 'npm install' // Ставим зависимости
-                    sh 'npm run build' // Сборка фронта
+                    sh 'npm install' // Для фронта сначала загрузим все сторонние зависимости
+                    sh 'npm run build' // Запустим сборку
                 }
             }
         }
@@ -46,13 +51,14 @@ pipeline {
             }
             post {
                 success {
-                    sh '''
-                        curl -X POST -H 'Content-type:application/json' \
-                        --data '{"chat_id": "-1002540481359", "text": "Владислав Заволженский собрал приложение."}' \
-                        https://api.telegram.org/bot5933756043:AAE8JLL5KIzgrNBeTP5e-1bkbJy4YRoeGjs/sendMessage
-                    '''
+			sh '''
+                    		curl -X POST -H 'Content-type:application/json' \
+				--data '{"chat_id": "-1002540481359", "text": "Владислав Заволженский собрал приложение."}' \
+				https://api.telegram.org/5933756043:AAE8JLL5KIzgrNBeTP5e-1bkbJy4YRoeGjs/sendMessage
+                	'''
                 }
-            }
-        }
-    }
+			}
+		}
+	}
 }
+
