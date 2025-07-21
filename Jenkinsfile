@@ -16,7 +16,7 @@ pipeline {
             steps {
                 sh '''
                     MAVEN_VERSION=3.8.1
-                    curl -fsSL https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/${MAVEN_VERSION}/apache-maven-${MAVEN_VERSION}-bin.tar.gz -o maven.tar.gz
+                    curl -fsSL https://github.com/apache/maven/releases/download/maven-${MAVEN_VERSION}/apache-maven-${MAVEN_VERSION}-bin.tar.gz -o maven.tar.gz
                     tar -xzf maven.tar.gz
                     export PATH=$PWD/apache-maven-${MAVEN_VERSION}/bin:$PATH
                     mvn -v
