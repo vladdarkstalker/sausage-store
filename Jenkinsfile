@@ -20,13 +20,11 @@ pipeline {
                 '''
             }
         }
-    }
 
-    stages {
         stage('Build & Test backend') {
             steps {
                 dir("backend") { // Переходим в папку backend
-                    sh 'mvn package' // Собираем мавеном бэкенд
+                    sh 'mvn package' // Собираем Maven-проект
                 }
             }
 
@@ -40,8 +38,8 @@ pipeline {
         stage('Build frontend') {
             steps {
                 dir("frontend") {
-                    sh 'npm install' // Для фронта сначала загрузим все сторонние зависимости
-                    sh 'npm run build' // Запустим сборку
+                    sh 'npm install' // Для фронта загружаем зависимости
+                    sh 'npm run build' // Запускаем сборку
                 }
             }
         }
@@ -53,14 +51,13 @@ pipeline {
             }
             post {
                 success {
-			sh '''
-                    		curl -X POST -H 'Content-type:application/json' \
-				--data '{"chat_id": "-1002540481359", "text": "Владислав Заволженский собрал приложение."}' \
-				https://api.telegram.org/5933756043:AAE8JLL5KIzgrNBeTP5e-1bkbJy4YRoeGjs/sendMessage
-                	'''
+                    sh '''
+                        curl -X POST -H 'Content-type: application/json' \
+                        --data '{"chat_id": "-1002540481359", "text": "Владислав Заволженский собрал приложение."}' \
+                        https://api.telegram.org/bot5933756043:AAE8JLL5KIzgrNBeTP5e-1bkbJy4YRoeGjs/sendMessage
+                    '''
                 }
-			}
-		}
-	}
+            }
+        }
+    }
 }
-
