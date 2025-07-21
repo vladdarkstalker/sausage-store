@@ -11,6 +11,11 @@ pipeline {
         nodejs 'node-16'
     }
 
+    environment {
+        MAVEN_OPTS = "-Dmaven.repo.local=$HOME/.m2/repository"
+    }
+
+
     stages {
         stage('Check Maven and NodeJS') {
             steps {
