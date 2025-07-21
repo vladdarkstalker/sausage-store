@@ -15,10 +15,9 @@ pipeline {
         stage('Check Maven and NodeJS') {
             steps {
                 sh '''
-                    echo "Установка Maven..."
                     MAVEN_VERSION=3.8.1
-                    wget -q https://dlcdn.apache.org/maven/maven-3/${MAVEN_VERSION}/binaries/apache-maven-${MAVEN_VERSION}-bin.tar.gz
-                    tar -xzf apache-maven-${MAVEN_VERSION}-bin.tar.gz
+                    curl -fsSL https://dlcdn.apache.org/maven/maven-3/${MAVEN_VERSION}/binaries/apache-maven-${MAVEN_VERSION}-bin.tar.gz -o maven.tar.gz
+                    tar -xzf maven.tar.gz
                     export PATH=$PWD/apache-maven-${MAVEN_VERSION}/bin:$PATH
                     mvn -v
                 '''
