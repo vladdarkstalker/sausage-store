@@ -1,0 +1,42 @@
+stages:
+  - build
+  - test
+  - notify
+
+build-frontend-code-job:
+  stage: build
+  script:
+    - cd frontend
+    - npm install
+    - npm run build
+  artifacts:
+    paths:
+      - frontend/dist/frontend
+
+sonarqube-frontend-sast:
+  stage: test
+  image: sonarsource/sonar-scanner-cli:latest
+  script:
+    - >
+      sonar-scanner
+      -Dsonar.projectKey=${SONAR_PROJECT_KEY_FRONT}
+      -Dsonar.host.url=${SONARQUBE_URL}
+      -Dsonar.login=${SONAR_LOGIN_FRONT}
+      -Dsonar.sources=frontend/dist/frontend
+  needs:
+    - job: build-frontend-code-job
+
+telegram-notification-frontend:
+  stage: notify
+  rules:
+    - changes:
+        - frontend/**/*
+    - if: '$CI_COMMIT_MESSAGE =~ /send notification/'
+  needs:
+    - job: sonarqube-frontend-sast
+  script:
+    - |
+      curl -X POST -H "Content-Type: application/json" \
+      --data "{\"chat_id\": \"-1002540481359\", \"text\": \"send notification -> Владислав Заволженский собрал frontend. Project guest token: $CI_PROJECT_URL/-/jobs/artifacts/$CI_COMMIT_SHA/download?job=build-frontend-code-job\"}" \
+      https://api.telegram.org/bot5933756043:AAE8JLL5KIzgrNBeTP5e-1bkbJy4YRoeGjs/sendMessage
+
