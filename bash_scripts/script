@@ -1,0 +1,65 @@
+#!/bin/bash
+show_help() {
+  echo "Использование: script.sh [опции]"
+  echo "Опции:"
+  echo "  --host              Показать информацию о хосте"
+  echo "  --user              Показать информацию о пользователе"
+  echo "  -h, --help          Показать help"
+}
+# Объявление длинных ключей
+OPTIONS=$(getopt -o "h" -l "help,host,user" -- "$@")
+# Вывод help если не передали значения
+if [[ $# -eq 0 ]]; then
+  show_help
+  exit 0
+fi
+# Парсинг аргументо\в
+eval set -- "$OPTIONS"
+# Обработка аргументов
+while true; do
+  case "$1" in
+    -h|--help)
+      echo "Показать справку"
+      show_help
+      exit 0 ;;
+    --host)
+      echo -e "\nКоличество ядер процессора: $(nproc)"
+      allmem=$(grep -E 'MemTotal' /proc/meminfo | awk '{print $2}')
+      echo -e "\nОбъём оперативной памяти в системе: $allmem"
+      avmem=$(grep -E 'MemAvailable' /proc/meminfo | awk '{print $2}')
+      echo -e "\nКоличество использованной оперативной памяти: $(($allmem - $avmem))"
+      echo -e "\nДиск  Размер  Занято \n$(lsblk -n -o NAME,SIZE,FSUSE%)\n"
+      echo -e "\nДиск          Свободно: \n$(df -h --output=source,avail | grep '^/dev')"
+      echo -e "\nКоличество ошибок дисков:"
+      for el in $(lsblk -dno NAME); do
+        er=$(dmesg | grep -i "$el" | grep -i "error" | wc -l)
+        echo "$el - $er"
+      done
+      echo -e "\nСредняя загрузка системы: $(uptime | cut -d' ' -f11,12,13)"
+      echo -e "\nВремя: $(date +%T)"
+      echo -e "\nВремя работы системы: $(uptime -p)"
+      echo -e "\nСетевые интерфейсы: $(ip -o link show | cut -d' ' -f2,9)"
+      echo -e "\nIP сетевых интерфейсов: \n$(ip -o -4 addr show | awk '{print $2, $4}')"
+      echo -e "\nОстальная информаци по сетевым интерфейсам: \n$(awk 'NR>2 {print "Интерфейс "$1, "Пакеты переданы="$11, "Полученные пакеты="$3, "Ошибки передачи="$12}' /proc/net/dev)"
+      echo -e "\nПорты прослушивающиеся в системе: \n$(ss -lntup)\n"
+      shift ;;
+    --user)
+      us=$(cut -d: -f1 /etc/passwd)
+      echo -e "\nAll Users:"
+      echo $us
+      echo -e "\nRoot Users:"
+      for arg in $us; do
+        if [[ $(id -g $arg ) -eq 0 ]]; then
+            echo "$arg"
+        fi
+      done
+      echo -e "\nOnline Users: \n$(who | cut -d' ' -f1)\n"
+      shift ;;
+    --)
+      shift
+      break ;;
+    *)
+      echo "Неправильный аргумент"
+      exit 1 ;;
+  esac
+done
