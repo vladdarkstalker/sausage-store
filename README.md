@@ -10,7 +10,7 @@ cd target
 java -jar sausage-store-0.0.1-SNAPSHOT.jar
 ```
 
-##Frontend
+## Frontend
 
 Install NodeJS and npm on your computer and run:
 ```
