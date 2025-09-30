@@ -1,16 +1,12 @@
-stages:
-  - build
-  - test
-  - release
-  - notify
-
 workflow:
   rules:
     - changes:
-        paths:
-          - backend/**/*
-          - frontend/**/*
+        - backend/**/*
+        - frontend/**/*
+      when: always
+    - when: never
 
 include:
-  - local: 'frontend/.gitlab-ci.yml'
-  - local: 'backend/.gitlab-ci.yml'
+  - template: Security/SAST.gitlab-ci.yml
+  - local: 'gitlab-ci-front.yml'
+  - local: 'gitlab-ci-back.yml'
