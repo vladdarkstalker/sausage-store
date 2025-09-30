@@ -49,10 +49,10 @@ upload-backend-release:
     - sonarqube-backend-sast
   script:
     - cd backend
-    - >
-      mvn deploy -DskipTests
-      -Dmaven.repo.local=${CI_PROJECT_DIR}/.m2/repository
-      -s settings.xml -Dversion.application=${VERSION} 
+    - mvn deploy -DskipTests \
+        -Dmaven.repo.local=${CI_PROJECT_DIR}/.m2/repository \
+        -s ../.ci/settings.xml \
+        -Dversion.application=${VERSION} 
 
 telegram-notification-backend:
   stage: notify
