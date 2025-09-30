@@ -29,16 +29,17 @@ sonarqube-frontend-sast:
 
 upload-frontend-release:
   stage: release
-  only:
-    changes:
-      - frontend/**/*
-  needs:
-      - sonarqube-frontend-sast
+  needs: [sonarqube-frontend-sast]
+  rules:
+    - changes:
+        - frontend/**/*
   script:
-      - mkdir -p "$CI_PROJECT_DIR/artifacts"
-      - tar -czvf "$CI_PROJECT_DIR/artifacts/sausage-store-${VERSION}.tar.gz" -C frontend/dist/frontend .
-      - echo "Uploading to: ${NEXUS_REPO_URL}repository/${NEXUS_REPO_FRONTEND_NAME}/${VERSION}/sausage-store-${VERSION}.tar.gz"
-      - 'curl -v --fail -u "${NEXUS_REPO_USER}:${NEXUS_REPO_PASS}" --upload-file "$CI_PROJECT_DIR/artifacts/sausage-store-${VERSION}.tar.gz" "${NEXUS_REPO_URL}repository/${NEXUS_REPO_FRONTEND_NAME}/${VERSION}/sausage-store-${VERSION}.tar.gz"'
+    - mkdir -p "$CI_PROJECT_DIR/artifacts"
+    - tar -czvf "$CI_PROJECT_DIR/artifacts/sausage-store-${VERSION}.tar.gz" -C frontend/dist/frontend .
+    - echo "Uploading to: ${NEXUS_REPO_URL}/repository/${NEXUS_REPO_FRONTEND_NAME}/${VERSION}/sausage-store-${VERSION}.tar.gz"
+    - curl -v --fail -u "${NEXUS_REPO_USER}:${NEXUS_REPO_PASS}" \
+      --upload-file "$CI_PROJECT_DIR/artifacts/sausage-store-${VERSION}.tar.gz" \
+      "${NEXUS_REPO_URL}/repository/${NEXUS_REPO_FRONTEND_NAME}/${VERSION}/sausage-store-${VERSION}.tar.gz"
 
 telegram-notification-frontend:
   stage: notify
