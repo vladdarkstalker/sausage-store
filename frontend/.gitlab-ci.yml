@@ -18,11 +18,7 @@ sonarqube-frontend-sast:
   stage: test
   image: sonarsource/sonar-scanner-cli:latest
   script:
-    - sonar-scanner
-      -Dsonar.projectKey=${SONAR_PROJECT_KEY_FRONT}
-      -Dsonar.host.url=${SONARQUBE_URL}
-      -Dsonar.login=${SONAR_LOGIN_FRONT}
-      -Dsonar.sources=frontend/dist/frontend
+    - sonar-scanner -Dsonar.projectKey=${SONAR_PROJECT_KEY_FRONT} -Dsonar.host.url=${SONARQUBE_URL} -Dsonar.login=${SONAR_LOGIN_FRONT} -Dsonar.sources=frontend/dist/frontend
   needs:
     - job: build-frontend-code-job
 
@@ -34,13 +30,10 @@ upload-frontend-release:
     - changes:
         - "frontend/**/*"
   script:
-    - mkdir -p "$CI_PROJECT_DIR/artifacts"
-    - tar -czvf "$CI_PROJECT_DIR/artifacts/sausage-store-${VERSION}.tar.gz" -C frontend/dist/frontend .
+    - mkdir -p "${CI_PROJECT_DIR}/artifacts"
+    - tar -czvf "${CI_PROJECT_DIR}/artifacts/sausage-store-${VERSION}.tar.gz" -C frontend/dist/frontend .
     - echo "Uploading to: ${NEXUS_REPO_URL}/repository/${NEXUS_REPO_FRONTEND_NAME}/${VERSION}/sausage-store-${VERSION}.tar.gz"
-    - |
-      curl -v --fail -u "${NEXUS_REPO_USER}:${NEXUS_REPO_PASS}" \
-        --upload-file "$CI_PROJECT_DIR/artifacts/sausage-store-${VERSION}.tar.gz" \
-        "${NEXUS_REPO_URL}/repository/${NEXUS_REPO_FRONTEND_NAME}/${VERSION}/sausage-store-${VERSION}.tar.gz"
+    - "curl -v --fail -u '${NEXUS_REPO_USER}:${NEXUS_REPO_PASS}' --upload-file '${CI_PROJECT_DIR}/artifacts/sausage-store-${VERSION}.tar.gz' '${NEXUS_REPO_URL}/repository/${NEXUS_REPO_FRONTEND_NAME}/${VERSION}/sausage-store-${VERSION}.tar.gz'"
 
 telegram-notification-frontend:
   stage: notify
@@ -51,7 +44,4 @@ telegram-notification-frontend:
   needs:
     - job: upload-frontend-release
   script:
-    - |
-      curl -X POST -H "Content-Type: application/json" \
-        --data "{\"chat_id\": \"$CHAT_ID\", \"text\": \"send notification -> Владислав Заволженский собрал frontend. Project guest token: $CI_PROJECT_URL/-/jobs/artifacts/$CI_COMMIT_SHA/download?job=build-frontend-code-job\"}" \
-        https://api.telegram.org/$BOT_TOKEN/sendMessage
+    - "curl -X POST -H 'Content-Type: application/json' --data '{\"chat_id\": \"$CHAT_ID\", \"text\": \"send notification -> Владислав Заволженский собрал frontend. Project guest token: $CI_PROJECT_URL/-/jobs/artifacts/$CI_COMMIT_SHA/download?job=build-frontend-code-job\"}' https://api.telegram.org/$BOT_TOKEN/sendMessage"
