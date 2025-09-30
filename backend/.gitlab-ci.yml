@@ -13,6 +13,18 @@ stages:
 #  needs:
 #    - job: build-backend-code-job
 
+build-backend-code-job:
+  stage: build
+  script:
+    - cd backend
+    - mvn -Dmaven.repo.local=$MAVEN_REPO_PATH package
+  artifacts:
+    paths:
+      - backend/target/sausage-store-0.0.1-SNAPSHOT.jar
+  cache:
+    paths:
+      - ${CI_PROJECT_DIR}/.m2/repository
+
 sonarqube-backend-sast:
   stage: test
   image: maven:3.8-openjdk-16
@@ -28,25 +40,13 @@ sonarqube-backend-sast:
   needs:
     - job: build-backend-code-job
 
-build-backend-code-job:
-  stage: build
-  script:
-    - cd backend
-    - mvn -Dmaven.repo.local=$MAVEN_REPO_PATH package
-  artifacts:
-    paths:
-      - backend/target/sausage-store-0.0.1-SNAPSHOT.jar
-  cache:
-    paths:
-      - ${CI_PROJECT_DIR}/.m2/repository
-
 upload-backend-release:
   stage: release
   only:
     changes:
       - backend/**/*
   needs:
-    - build-backend-code-job
+    - sonarqube-backend-sast
   script:
     - cd backend
     - >
