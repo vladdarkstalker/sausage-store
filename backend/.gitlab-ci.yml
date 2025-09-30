@@ -40,19 +40,21 @@ sonarqube-backend-sast:
   needs:
     - job: build-backend-code-job
 
-#upload-backend-release:
-#  stage: release
-#  only:
-#    changes:
-#      - backend/**/*
-#  needs:
-#    - sonarqube-backend-sast
-#  script:
-#    - cd backend
-#    - mvn deploy -DskipTests \
-#        -Dmaven.repo.local=${CI_PROJECT_DIR}/.m2/repository \
-#        -s ../.ci/settings.xml \
-#        -Dversion.application=${VERSION} 
+upload-backend-release:
+  stage: release
+  rules:
+    - changes:
+        - backend/**/*
+  needs:
+    - job: build-backend-code-job
+  script:
+    - cd backend
+    - >
+      mvn deploy -DskipTests
+      -Dmaven.repo.local=${CI_PROJECT_DIR}/.m2/repository
+      -s ../.ci/settings.xml
+      -Dversion.application=${VERSION}
+
 
 telegram-notification-backend:
   stage: notify
@@ -60,8 +62,8 @@ telegram-notification-backend:
     - changes:
         - backend/**/*
     - if: '$CI_COMMIT_MESSAGE =~ /send notification/'
-#  needs:
-#    - job: upload-backend-release
+  needs:
+    - job: upload-backend-release
   script:
     - |
       curl -X POST -H "Content-Type: application/json" \
