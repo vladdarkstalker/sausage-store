@@ -27,7 +27,7 @@ sonarqube-frontend-sast:
   needs:
     - job: build-frontend-code-job
 
-    upload-frontend-release:
+upload-frontend-release:
   stage: release
   needs: 
     - job: sonarqube-frontend-sast
