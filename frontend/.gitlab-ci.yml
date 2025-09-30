@@ -1,6 +1,7 @@
 stages:
   - build
   - test
+  - release
   - notify
 
 build-frontend-code-job:
@@ -26,6 +27,21 @@ sonarqube-frontend-sast:
   needs:
     - job: build-frontend-code-job
 
+upload-frontend-release:
+  stage: release
+  only:
+    changes:
+    - frontend/**/*
+  needs:
+    - build-frontend-code-job
+  script:
+    - cd frontend/dist
+    - tar czvf sausage-store-${VERSION}.tar.gz frontend
+      - >
+      curl -v -u "${NEXUS_REPO_USER}:${NEXUS_REPO_PASS}"
+      --upload-file sausage-store-${VERSION}.tar.gz
+      ${NEXUS_REPO_URL}/${NEXUS_REPO_FRONTEND_NAME}/${VERSION}/sausage-store-${VERSION}.tar.gz
+
 telegram-notification-frontend:
   stage: notify
   rules:
@@ -33,7 +49,7 @@ telegram-notification-frontend:
         - frontend/**/*
     - if: '$CI_COMMIT_MESSAGE =~ /send notification/'
   needs:
-    - job: sonarqube-frontend-sast
+    - job: upload-frontend-release
   script:
     - |
       curl -X POST -H "Content-Type: application/json" \
