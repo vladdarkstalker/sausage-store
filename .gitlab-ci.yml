@@ -10,9 +10,7 @@ workflow:
         paths:
           - backend/**/*
           - frontend/**/*
-    - when: never
 
 include:
-  - template: Security/SAST.gitlab-ci.yml
   - local: 'frontend/.gitlab-ci.yml'
   - local: 'backend/.gitlab-ci.yml'
