@@ -43,7 +43,7 @@ telegram-notification-frontend:
   stage: notify
   rules:
     - changes:
-        - frontend/**/*
+        - "frontend/**/*"
     - if: '$CI_COMMIT_MESSAGE =~ /send notification/'
   needs:
     - job: upload-frontend-release
@@ -52,4 +52,3 @@ telegram-notification-frontend:
       curl -X POST -H "Content-Type: application/json" \
       --data "{\"chat_id\": \"$CHAT_ID\", \"text\": \"send notification -> Владислав Заволженский собрал frontend. Project guest token: $CI_PROJECT_URL/-/jobs/artifacts/$CI_COMMIT_SHA/download?job=build-frontend-code-job\"}" \
       https://api.telegram.org/$BOT_TOKEN/sendMessage
-
