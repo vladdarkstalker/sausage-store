@@ -31,7 +31,7 @@ upload-frontend-release:
   stage: release
   only:
     changes:
-    - frontend/**/*
+      - frontend/**/*
   needs:
     - sonarqube-frontend-sast
   script:
