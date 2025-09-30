@@ -8,5 +8,5 @@ workflow:
 
 include:
   - template: Security/SAST.gitlab-ci.yml
-  - local: 'gitlab-ci-front.yml'
-  - local: 'gitlab-ci-back.yml'
+  - local: 'frontend/.gitlab-ci.yml'
+  - local: 'backend/.gitlab-ci.yml'
