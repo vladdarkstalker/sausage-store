@@ -1,6 +1,7 @@
 stages:
   - build
   - test
+  - release
   - notify
 
 #semgrep-sast:
@@ -39,6 +40,20 @@ build-backend-code-job:
     paths:
       - ${CI_PROJECT_DIR}/.m2/repository
 
+upload-backend-release:
+  stage: release
+  only:
+    changes:
+      - backend/**/*
+  needs:
+    - build-backend-code-job
+  script:
+    - cd backend
+    - >
+      mvn deploy -DskipTests
+      -Dmaven.repo.local=${CI_PROJECT_DIR}/.m2/repository
+      -s settings.xml -Dversion.application=${VERSION} 
+
 telegram-notification-backend:
   stage: notify
   rules:
@@ -46,7 +61,7 @@ telegram-notification-backend:
         - backend/**/*
     - if: '$CI_COMMIT_MESSAGE =~ /send notification/'
   needs:
-    - job: sonarqube-backend-sast
+    - job: upload-backend-release
   script:
     - |
       curl -X POST -H "Content-Type: application/json" \
