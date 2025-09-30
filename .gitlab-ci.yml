@@ -12,6 +12,14 @@ workflow:
           - frontend/**/*
     - when: never
 
+default:
+  cache:
+    key: ${CI_PROJECT_NAME}
+    paths:
+      - ${CI_PROJECT_DIR}/.m2/repository
+      - .npm/
+      - .apt/
+
 include:
   - template: Security/SAST.gitlab-ci.yml
   - local: 'frontend/.gitlab-ci.yml'
