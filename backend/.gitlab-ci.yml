@@ -50,12 +50,12 @@ upload-backend-release:
   image: maven:3.9-eclipse-temurin-17
   script:
     - cd backend
+    - mvn -B versions:set -DnewVersion=${VERSION} -DgenerateBackupPoms=false
     - >
       mvn -B deploy -DskipTests
       -Dmaven.repo.local=${CI_PROJECT_DIR}/.m2/repository
       -s ../.ci/settings.xml
-      -DaltDeploymentRepository=sausage-store-snapshots::default::${NEXUS_REPO_URL}/repository/std-ext-023-27_backend_-snapshots
-
+      -DaltDeploymentRepository=sausage-store::default::https://nexus.praktikum-services.tech/repository/std-ext-023-27_backend_
 
 telegram-notification-backend:
   stage: notify
