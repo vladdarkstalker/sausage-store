@@ -36,9 +36,10 @@ upload-frontend-release:
     - sonarqube-frontend-sast
   script:
     - cd frontend/dist
-    - tar czvf "sausage-store-${VERSION}.tar.gz" .
-    - curl -v -u "${NEXUS_REPO_USER}:${NEXUS_REPO_PASS}" \
-        --upload-file "sausage-store-${VERSION}.tar.gz" \
+    - mkdir -p "$CI_PROJECT_DIR/artifacts"
+    - tar -czvf "$CI_PROJECT_DIR/artifacts/sausage-store-${VERSION}.tar.gz" -C frontend/dist .
+    - curl -v --fail -u "${NEXUS_REPO_USER}:${NEXUS_REPO_PASS}" \
+        --upload-file "$CI_PROJECT_DIR/artifacts/sausage-store-${VERSION}.tar.gz" \
         "${NEXUS_REPO_URL}/repository/${NEXUS_REPO_FRONTEND_NAME}/${VERSION}/sausage-store-${VERSION}.tar.gz"
 
 telegram-notification-frontend:
