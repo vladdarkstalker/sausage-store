@@ -47,13 +47,14 @@ upload-backend-release:
         - backend/**/*
   needs:
     - job: build-backend-code-job
+  image: maven:3.9-eclipse-temurin-17
   script:
     - cd backend
     - >
-      mvn deploy -DskipTests
+      mvn -B deploy -DskipTests
       -Dmaven.repo.local=${CI_PROJECT_DIR}/.m2/repository
       -s ../.ci/settings.xml
-      -Dversion.application=${VERSION}
+      -DaltDeploymentRepository=sausage-store-snapshots::default::${NEXUS_REPO_URL}/repository/std-ext-023-27_backend_-snapshots
 
 
 telegram-notification-backend:
