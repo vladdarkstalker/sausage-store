@@ -1,9 +1,15 @@
+stages:
+  - build
+  - test
+  - release
+  - notify
+
 workflow:
   rules:
     - changes:
-        - backend/**/*
-        - frontend/**/*
-      when: always
+        paths:
+          - backend/**/*
+          - frontend/**/*
     - when: never
 
 include:
