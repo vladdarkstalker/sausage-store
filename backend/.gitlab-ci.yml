@@ -15,34 +15,44 @@ stages:
 
 build-backend-code-job:
   stage: build
-  image: maven:3.9-eclipse-temurin-17
   script:
     - cd backend
-    - mvn -Dmaven.repo.local=${CI_PROJECT_DIR}/.m2/repository package
+    - mvn -Dmaven.repo.local=$MAVEN_REPO_PATH package
   artifacts:
     paths:
-      - backend/target/*.jar
+      - backend/target/sausage-store-0.0.1-SNAPSHOT.jar
   cache:
-    key: m2
     paths:
       - ${CI_PROJECT_DIR}/.m2/repository
 
 sonarqube-backend-sast:
   stage: test
-  image: maven:3.9-eclipse-temurin-17
+  image: maven:3.8-openjdk-16
   script:
     - cd backend
-    - mvn -DskipTests verify
-  needs: [build-backend-code-job]
+    - mvn verify
+    - mvn sonar:sonar 
+      -Dsonar.qualitygate.wait=true
+      -Dsonar.projectKey=${SONAR_PROJECT_KEY_BACK}
+      -Dsonar.host.url=${SONARQUBE_URL}
+      -Dsonar.login=${SONAR_LOGIN_BACK}
+      -Dsonar.sonar.projectName=SausageStore
+  needs:
+    - job: build-backend-code-job
 
 upload-backend-release:
   stage: release
-  rules:
-    - changes: [ "backend/**/*" ]
-  needs: [sonarqube-backend-sast]
+  only:
+    changes:
+      - backend/**/*
+  needs:
+    - sonarqube-backend-sast
   script:
     - cd backend
-    - 'mvn deploy -DskipTests -Dmaven.repo.local=${CI_PROJECT_DIR}/.m2/repository -s ../.ci/settings.xml -Dversion.application=${VERSION}'
+    - mvn deploy -DskipTests \
+        -Dmaven.repo.local=${CI_PROJECT_DIR}/.m2/repository \
+        -s ../.ci/settings.xml \
+        -Dversion.application=${VERSION} 
 
 telegram-notification-backend:
   stage: notify
