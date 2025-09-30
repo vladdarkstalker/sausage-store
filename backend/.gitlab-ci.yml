@@ -1,3 +1,4 @@
+# backend/.gitlab-ci.yml
 stages:
   - build
   - test
@@ -37,7 +38,7 @@ upload-backend-release:
     - changes:
         - "backend/**/*"
   needs:
-    - sonarqube-backend-sast
+    - job: sonarqube-backend-sast
   script:
     - cd backend
     - mvn deploy -DskipTests \
@@ -56,5 +57,5 @@ telegram-notification-backend:
   script:
     - |
       curl -X POST -H "Content-Type: application/json" \
-      --data "{\"chat_id\": \"$CHAT_ID\", \"text\": \"send notification -> Владислав Заволженский собрал backend. Project guest token: $CI_PROJECT_URL/-/jobs/artifacts/$CI_COMMIT_SHA/download?job=build-backend-code-job\"}" \
-      https://api.telegram.org/$BOT_TOKEN/sendMessage
+        --data "{\"chat_id\": \"$CHAT_ID\", \"text\": \"send notification -> Владислав Заволженский собрал backend. Project guest token: $CI_PROJECT_URL/-/jobs/artifacts/$CI_COMMIT_SHA/download?job=build-backend-code-job\"}" \
+        https://api.telegram.org/$BOT_TOKEN/sendMessage
