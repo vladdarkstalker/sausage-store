@@ -1,26 +1,38 @@
 stages:
-  - build
-  - test
-  - release
-  - notify
-
-workflow:
-  rules:
-    - changes:
-        paths:
-          - backend/**/*
-          - frontend/**/*
-    - when: never
-
-default:
-  cache:
-    key: ${CI_PROJECT_NAME}
-    paths:
-      - ${CI_PROJECT_DIR}/.m2/repository
-      - .npm/
-      - .apt/
+  - pipline
 
 include:
   - template: Security/SAST.gitlab-ci.yml
-  - local: 'frontend/.gitlab-ci.yml'
-  - local: 'backend/.gitlab-ci.yml'
+
+default:
+  cache:
+    key: "${CI_JOB_NAME} - ${CI_COMMIT_REF_SLUG}"
+    path:
+      - ${CI_PROJECT_NAME}/.m2/repository
+      - .apt/
+
+frontend:
+  stage: pipline
+  trigger:
+    include:
+      - local: "frontend/.gitlab-ci.yml"
+    strategy: depend
+  rules:
+    - changes:
+      - frontend/**/*
+      when: on_success
+    - when: never
+
+backend:
+  stage: pipline
+  trigger:
+    include:
+      - local: "backend/.gitlab-ci.yml"
+    strategy: depend
+  rules:
+    - changes:
+      - backend/**/*
+      when: on_success
+    - when: never
+  
+
