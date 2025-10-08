@@ -58,7 +58,7 @@ release:
     - changes:
         - backend/**/*
 
-telegram-notification-backend:
+telegram-notification:
   stage: notify
   script:
     - |
