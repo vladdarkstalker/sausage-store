@@ -1,33 +1,33 @@
-stages: 
-  - pipline
+stages:
+  - pipeline
 
 default:
   cache:
-    key: "${CI_JOB_NAME} - ${CI_COMMIT_REF_SLUG}"
+    key: "${CI_JOB_NAME}-${CI_COMMIT_REF_SLUG}"
     paths:
-      - ${CI_PROJECT_NAME}/.m2/repository
+      - ${CI_PROJECT_DIR}/.m2/repository
       - .apt/
 
 frontend:
-  stage: pipline
+  stage: pipeline
   trigger:
     include:
       - local: "frontend/.gitlab-ci.yml"
     strategy: depend
   rules:
     - changes:
-      - frontend/**/*
+        - frontend/**/*
       when: on_success
     - when: never
 
 backend:
-  stage: pipline
+  stage: pipeline
   trigger:
     include:
       - local: "backend/.gitlab-ci.yml"
     strategy: depend
   rules:
     - changes:
-      - backend/**/*
+        - backend/**/*
       when: on_success
     - when: never
