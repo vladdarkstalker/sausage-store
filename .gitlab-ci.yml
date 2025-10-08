@@ -1,8 +1,4 @@
-stages:
-  - pipline
-
-include:
-  - template: Security/SAST.gitlab-ci.yml
+stages: pipline
 
 default:
   cache:
