@@ -1,4 +1,5 @@
-stages: pipline
+stages: 
+  - pipline
 
 default:
   cache:
