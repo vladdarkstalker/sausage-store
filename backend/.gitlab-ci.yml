@@ -1,31 +1,34 @@
+cache:
+  paths:
+    - ${CI_PROJECT_DIR}/.m2/repository
+
+variables:
+  VERSION: 1.0.${CI_PIPELINE_ID}
+  MAVEN_REPO_PATH: ${CI_PROJECT_DIR}/.m2/repository
+  JAVA_OPTS: -XX:MaxRAMPercentage=90
+
+include:
+  - template: Security/SAST.gitlab-ci.yml
+
 stages:
   - build
   - test
   - release
   - notify
 
-#semgrep-sast:
-#  stage: test
-#  variables:
-#   COMPILE: "false"
-#    SAST_JAVA_VERSION: 11
-#    MAVEN_REPO_PATH: ${CI_PROJECT_DIR}/.m2/repository
-#  needs:
-#    - job: build-backend-code-job
-
-build-backend-code-job:
+build:
   stage: build
   script:
     - cd backend
-    - mvn -Dmaven.repo.local=$MAVEN_REPO_PATH package
-  artifacts:
-    paths:
-      - backend/target/sausage-store-0.0.1-SNAPSHOT.jar
-  cache:
-    paths:
-      - ${CI_PROJECT_DIR}/.m2/repository
+    - >
+        mvn package
+        -Dversion.application=${VERSION}
+        -Dmaven.repo.local=${MAVEN_REPO_PATH}
+  rules:
+    - changes:
+        - backend/**/*
 
-sonarqube-backend-sast:
+sonarqube-sast:
   stage: test
   image: maven:3.8-openjdk-16
   script:
@@ -38,29 +41,22 @@ sonarqube-backend-sast:
       -Dsonar.login=${SONAR_LOGIN_BACK}
       -Dsonar.sonar.projectName=SausageStore
   needs:
-    - job: build-backend-code-job
+    - job: build
 
-upload-backend-release:
+release:
   stage: release
-  rules:
-    - changes:
-        - backend/**/*
   needs:
-    - job: build-backend-code-job
+    - job: build
   image: maven:3.9-eclipse-temurin-17
   script:
     - cd backend
-    - |
-      # если есть тег — берём его, иначе 0.0.<pipeline_id>
-      VERSION="${CI_COMMIT_TAG:-${RELEASE_PREFIX:-0.0.}${CI_PIPELINE_IID}}"
-      VERSION="${VERSION/-SNAPSHOT/}"   # на всякий случай убираем суффикс
-      echo "Release version: $VERSION"
-      mvn -B versions:set -DnewVersion="$VERSION" -DgenerateBackupPoms=false
     - >
-      mvn -B deploy -DskipTests
-      -Dmaven.repo.local=${CI_PROJECT_DIR}/.m2/repository
-      -s ../.ci/settings.xml
-      -DaltDeploymentRepository=sausage-store::default::https://nexus.praktikum-services.tech/repository/std-ext-023-27_backend_
+        mvn deploy -DskipTests -s settings.xml
+        -Dversion.application=${VERSION}
+        -Dmaven.repo.local=${MAVEN_REPO_PATH}
+  rules:
+    - changes:
+        - backend/**/*
 
 telegram-notification-backend:
   stage: notify
@@ -69,7 +65,7 @@ telegram-notification-backend:
         - backend/**/*
     - if: '$CI_COMMIT_MESSAGE =~ /send notification/'
   needs:
-    - job: upload-backend-release
+    - job: release
   script:
     - |
       curl -X POST -H "Content-Type: application/json" \
