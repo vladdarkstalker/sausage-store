@@ -45,8 +45,6 @@ sonarqube-sast:
 
 release:
   stage: release
-  needs:
-    - job: build
   image: maven:3.9-eclipse-temurin-17
   script:
     - cd backend
@@ -54,21 +52,22 @@ release:
         mvn deploy -DskipTests -s settings.xml
         -Dversion.application=${VERSION}
         -Dmaven.repo.local=${MAVEN_REPO_PATH}
+  needs:
+    - job: sonarqube-sast
   rules:
     - changes:
         - backend/**/*
 
 telegram-notification-backend:
   stage: notify
-  rules:
-    - changes:
-        - backend/**/*
-    - if: '$CI_COMMIT_MESSAGE =~ /send notification/'
-  needs:
-    - job: release
   script:
     - |
       curl -X POST -H "Content-Type: application/json" \
       --data "{\"chat_id\": \"CHAT_ID\", \"text\": \"send notification -> Владислав Заволженский собрал backend. Project guest token: $CI_PROJECT_URL/-/jobs/artifacts/$CI_COMMIT_SHA/download?job=build-backend-code-job\"}" \
       https://api.telegram.org/$BOT_TOKEN/sendMessage
-
+  needs:
+    - job: release
+  rules:
+    - changes:
+        - backend/**/*
+    - if: '$CI_COMMIT_MESSAGE =~ /send notification/'
