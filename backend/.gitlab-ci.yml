@@ -27,7 +27,7 @@ build:
   rules:
     - changes:
       - backend/**/*
-      when: on_succes
+      when: on_success
     - when: never
 
 sonarqube-sast:
@@ -59,7 +59,7 @@ release:
   rules:
     - changes:
       - backend/**/*
-      when: on_succes
+      when: on_success
     - when: never
 
 telegram-notification:
@@ -74,6 +74,6 @@ telegram-notification:
   rules:
     - changes:
       - backend/**/*
-      when: on_succes
+      when: on_success
     - if: '$CI_COMMIT_MESSAGE =~ /send notification/'
     - when: never
