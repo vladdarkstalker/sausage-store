@@ -12,6 +12,7 @@ stages:
   - build
   - test
   - release
+  - deploy
   - notify
 
 build:
@@ -38,6 +39,24 @@ sonarqube-sast:
       -Dsonar.sources=frontend/dist/frontend
   needs:
     - job: build
+
+deploy:
+  stage: deploy
+  before_script:
+    - apk add --no-cache openssh-client rsync
+    - eval "$(ssh-agent -s)"
+    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
+    - mkdir -p ~/.ssh && chmod 700 ~/.ssh
+    - ssh-keyscan -H "$DEV_HOST" >> ~/.ssh/known_hosts
+  script:
+    - >
+      rsync -avz --delete frontend/dist/
+      ${DEV_USER_FRONT}@${DEV_HOST}:/var/www-data/dist/frontend/
+  rules:
+    - changes:
+      - backend/**/*
+      when: on_success
+    - when: never
 
 release:
   stage: release
