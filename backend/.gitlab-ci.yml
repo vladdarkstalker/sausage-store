@@ -14,6 +14,7 @@ stages:
   - build
   - test
   - release
+  - deploy
   - notify
 
 build:
@@ -56,6 +57,30 @@ release:
         -Dmaven.repo.local=${MAVEN_REPO_PATH}
   needs:
     - job: sonarqube-sast
+  rules:
+    - changes:
+      - backend/**/*
+      when: on_success
+    - when: never
+
+deploy:
+  stage: deploy
+  before_script:
+    - apk add --no-cache openssh-client curl
+    - eval "$(ssh-agent -s)"
+    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
+    - mkdir -p ~/.ssh && chmod 700 ~/.ssh
+    - ssh-keyscan -H "$DEV_HOST" >> ~/.ssh/known_hosts
+  script:
+    - >
+      ssh ${DEV_USER_BACK}@${DEV_HOST}
+      "curl -u ${NEXUS_REPO_USER}:${NEXUS_REPO_PASS}
+      -o /opt/sausage-store/bin/sausage-store.jar
+      ${NEXUS_REPO_URL}/${NEXUS_REPO_BACKEND_NAME}/com/yandex/practicum/devops/sausage-store/${VERSION}/sausage-store-${VERSION}.jar &&
+      systemctl restart sausage-backend.service &&
+      systemctl is-active --quiet sausage-backend.service"
+  needs:
+    - job: release
   rules:
     - changes:
       - backend/**/*
