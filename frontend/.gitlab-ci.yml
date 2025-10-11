@@ -43,17 +43,13 @@ sonarqube-sast:
 release:
   stage: release
   script:
-    - cd backend
+    - mkdir -p "$CI_PROJECT_DIR/artifacts"
+    - tar -czvf "$CI_PROJECT_DIR/artifacts/sausage-store-${VERSION}.tar.gz" -C frontend/dist/frontend .
+    - 'echo "Uploading to: ${NEXUS_REPO_URL}/repository/${NEXUS_REPO_FRONTEND_NAME}/${VERSION}/sausage-store-${VERSION}.tar.gz"'
     - |
-      VERSION="${CI_COMMIT_TAG:-${RELEASE_PREFIX:-0.0.}${CI_PIPELINE_IID}}"
-      VERSION="${VERSION/-SNAPSHOT/}"   # на всякий случай убираем суффикс
-      echo "Release version: $VERSION"
-      mvn -B versions:set -DnewVersion="$VERSION" -DgenerateBackupPoms=false
-    - >
-      mvn -B deploy -DskipTests
-      -Dmaven.repo.local=${CI_PROJECT_DIR}/.m2/repository
-      -s ../.ci/settings.xml
-      -DaltDeploymentRepository=sausage-store::default::https://nexus.praktikum-services.tech/repository/std-ext-023-27_backend_
+      curl -v --fail -u "${NEXUS_REPO_USER}:${NEXUS_REPO_PASS}" \
+        --upload-file "$CI_PROJECT_DIR/artifacts/sausage-store-${VERSION}.tar.gz" \
+        "${NEXUS_REPO_URL}/repository/${NEXUS_REPO_FRONTEND_NAME}/${VERSION}/sausage-store-${VERSION}.tar.gz"
   needs:
     - job: sonarqube-sast
   rules:
