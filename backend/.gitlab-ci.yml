@@ -19,6 +19,7 @@ stages:
 
 build:
   stage: build
+  image: alpine:3.20
   script:
     - cd backend
     - mvn -Dmaven.repo.local=${MAVEN_REPO_PATH} package
