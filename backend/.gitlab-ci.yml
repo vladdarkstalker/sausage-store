@@ -21,10 +21,7 @@ build:
   stage: build
   script:
     - cd backend
-    - >
-        mvn package
-        -Dversion.application=${VERSION}
-        -Dmaven.repo.local=${MAVEN_REPO_PATH}
+    - mvn -Dmaven.repo.local=${MAVEN_REPO_PATH} package
   rules:
     - changes:
       - backend/**/*
