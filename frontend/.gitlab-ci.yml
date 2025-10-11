@@ -70,7 +70,6 @@ deploy:
     - >
       ssh "${DEV_USER_FRONT}@${DEV_HOST}"
       'mkdir -p /var/www-data/dist/frontend && chown -R frontend:frontend /var/www-data'
-
   script:
     - >
       rsync -avz --delete frontend/dist/
@@ -79,7 +78,7 @@ deploy:
     - job: release
   rules:
     - changes:
-      - backend/**/*
+      - frontend/**/*
       when: on_success
     - when: never
 
