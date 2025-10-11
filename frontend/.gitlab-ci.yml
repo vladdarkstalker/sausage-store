@@ -67,10 +67,14 @@ deploy:
     - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
     - mkdir -p ~/.ssh && chmod 700 ~/.ssh
     - ssh-keyscan -H "$DEV_HOST" >> ~/.ssh/known_hosts
+    - >
+      ssh "${DEV_USER_FRONT}@${DEV_HOST}"
+      'mkdir -p /var/www-data/dist/frontend && chown -R frontend:frontend /var/www-data'
+
   script:
     - >
       rsync -avz --delete frontend/dist/
-      ${DEV_USER_FRONT}@${DEV_HOST}:/var/www-data/dist/frontend/
+      "${DEV_USER_FRONT}@${DEV_HOST}:/var/www-data/dist/frontend/"
   needs:
     - job: release
   rules:
