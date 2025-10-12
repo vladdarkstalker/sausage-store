@@ -74,16 +74,17 @@ deploy:
     - apt-get update && apt-get install -y --no-install-recommends openssh-client ca-certificates
     - rm -rf /var/lib/apt/lists/*
     - eval "$(ssh-agent -s)"
-    - test -n "${SSH_PRIVATE_KEY_B64:-}" || { echo "SSH_PRIVATE_KEY_B64 is empty"; exit 1; }
     - printf '%s' "$SSH_PRIVATE_KEY_B64" | base64 -d > id_ci
     - chmod 600 id_ci
-    - head -n 1 id_ci; tail -n 1 id_ci; wc -c id_ci
-    - ssh-keygen -y -f id_ci >/dev/null
     - ssh-add id_ci
-    - mkdir -p ~/.ssh && chmod 700 ~/.ssh
-    - ssh-keyscan -p "${DEV_PORT:-22}" -H "$DEV_HOST" >> ~/.ssh/known_hosts
+    - KN=known_hosts_ci
+    - ssh-keyscan -p "${DEV_PORT:-22}" -H "$DEV_HOST" > "$KN"
   script:
-    - ssh -o IdentitiesOnly=yes -i id_ci -p "${DEV_PORT:-22}" "${DEV_USER_BACK:-backend}@$DEV_HOST" 'echo OK && whoami && uname -a'
+    - ssh -o IdentitiesOnly=yes -i id_ci \
+          -o UserKnownHostsFile=known_hosts_ci \
+          -o StrictHostKeyChecking=yes \
+          -p "${DEV_PORT:-22}" "${DEV_USER_BACK:-backend}@$DEV_HOST" \
+          'echo OK && whoami && uname -a'
   needs:
     - job: release
   rules:
