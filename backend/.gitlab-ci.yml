@@ -80,11 +80,7 @@ deploy:
     - KN=known_hosts_ci
     - ssh-keyscan -p "${DEV_PORT:-22}" -H "$DEV_HOST" > "$KN"
   script:
-    - ssh -o IdentitiesOnly=yes -i id_ci \
-          -o UserKnownHostsFile=known_hosts_ci \
-          -o StrictHostKeyChecking=yes \
-          -p "${DEV_PORT:-22}" "${DEV_USER_BACK:-backend}@$DEV_HOST" \
-          'echo OK && whoami && uname -a'
+    - ssh -o IdentitiesOnly=yes -i id_ci -o UserKnownHostsFile=known_hosts_ci -o StrictHostKeyChecking=yes -p "${DEV_PORT:-22}" "${DEV_USER_BACK:-backend}@${DEV_HOST}" 'echo OK && whoami && uname -a'
   needs:
     - job: release
   rules:
