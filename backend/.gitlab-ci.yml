@@ -73,22 +73,13 @@ deploy:
     - apt-get update && apt-get install -y --no-install-recommends openssh-client ca-certificates
     - rm -rf /var/lib/apt/lists/*
     - eval "$(ssh-agent -s)"
-    - printf '%s\n' "$SSH_PRIVATE_KEY" > id_ci && chmod 600 id_ci && ssh-add id_ci
+    - echo "$SSH_PRIVATE_KEY_B64" | base64 -d > id_ci
+    - chmod 600 id_ci
+    - ssh-add id_ci
     - mkdir -p ~/.ssh && chmod 700 ~/.ssh
     - ssh-keyscan -p "${DEV_PORT:-22}" -H "$DEV_HOST" >> ~/.ssh/known_hosts
   script:
-    - |
-      ssh -p "${DEV_PORT:-22}" "${DEV_USER_BACK}@${DEV_HOST}" /bin/bash -s <<'EOF'
-      set -euo pipefail
-      sudo install -d -o backend -g backend -m 0755 /opt/sausage-store/bin
-      sudo -u backend bash -lc '
-        curl -fsSL -u "${NEXUS_REPO_USER}:${NEXUS_REPO_PASS}" \
-          -o /opt/sausage-store/bin/sausage-store.jar \
-          "${NEXUS_REPO_URL}/${NEXUS_REPO_BACKEND_NAME}/com/yandex/practicum/devops/sausage-store/${VERSION}/sausage-store-${VERSION}.jar"
-      '
-      sudo systemctl restart sausage-backend.service
-      sudo systemctl is-active --quiet sausage-backend.service
-      EOF
+    - ssh -o IdentitiesOnly=yes -i id_ci -p "${DEV_PORT:-22}" "${DEV_USER_BACK:-backend}@$DEV_HOST" 'echo OK && whoami && uname -a'
   needs:
     - job: release
   rules:
