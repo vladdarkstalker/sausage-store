@@ -74,8 +74,7 @@ deploy:
     - apt-get update && apt-get install -y --no-install-recommends openssh-client ca-certificates
     - rm -rf /var/lib/apt/lists/*
     - eval "$(ssh-agent -s)"
-    - test -n "${SSH_PRIVATE_KEY_BACK:-}" || { echo "SSH_PRIVATE_KEY_BACK is empty"; exit 1; }
-    - printf '%s' "$SSH_PRIVATE_KEY_BACK" | base64 -d > id_ci
+    - cp "$SSH_PRIVATE_KEY_BACK" id_ci
     - chmod 600 id_ci
     - ssh-add id_ci
     - mkdir -p ~/.ssh && chmod 700 ~/.ssh
