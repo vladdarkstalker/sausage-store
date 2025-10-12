@@ -76,9 +76,9 @@ deploy:
     - eval "$(ssh-agent -s)"
     - test -n "${SSH_PRIVATE_KEY_B64:-}" || { echo "SSH_PRIVATE_KEY_B64 is empty"; exit 1; }
     - printf '%s' "$SSH_PRIVATE_KEY_B64" | base64 -d > id_ci
-    - head -n 1 id_ci; tail -n 1 id_ci; wc -c id_ci
-    - ssh-keygen -y -f id_ci >/dev/null || { echo "bad key format"; exit 1; }
     - chmod 600 id_ci
+    - head -n 1 id_ci; tail -n 1 id_ci; wc -c id_ci
+    - ssh-keygen -y -f id_ci >/dev/null
     - ssh-add id_ci
     - mkdir -p ~/.ssh && chmod 700 ~/.ssh
     - ssh-keyscan -p "${DEV_PORT:-22}" -H "$DEV_HOST" >> ~/.ssh/known_hosts
