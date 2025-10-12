@@ -73,7 +73,7 @@ deploy:
     - apt-get update && apt-get install -y --no-install-recommends openssh-client ca-certificates
     - rm -rf /var/lib/apt/lists/*
     - eval "$(ssh-agent -s)"
-    - echo "$SSH_PRIVATE_KEY_BACK" | tr -d '\r' | ssh-add -
+    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
     - mkdir -p ~/.ssh && chmod 700 ~/.ssh
     - ssh-keyscan -p "${DEV_PORT:-22}" -H "$DEV_HOST" >> ~/.ssh/known_hosts
   script:
