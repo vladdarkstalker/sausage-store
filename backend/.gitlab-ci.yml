@@ -79,28 +79,30 @@ deploy:
   stage: deploy
   before_script:
     - set -euo pipefail
-    - apt-get update && apt-get install -y --no-install-recommends openssh-client ca-certificates && rm -rf /var/lib/apt/lists/*
+    - apk add --no-cache openssh-client ca-certificates curl
     - eval "$(ssh-agent -s)"
     - printf '%s' "$SSH_PRIVATE_KEY_B64" | base64 -d > id_ci
     - chmod 600 id_ci
     - ssh-add id_ci
     - KN=known_hosts_ci
     - ssh-keyscan -p "${DEV_PORT:-22}" -H "$DEV_HOST" > "$KN"
-  script: |
-    set -euo pipefail
-    JAR_LOCAL=$(ls -1 target/*.jar | head -n1)
-    ssh -p "${DEV_PORT:-22}" -i id_ci -o UserKnownHostsFile=$KN -o StrictHostKeyChecking=yes \
-      "${DEV_USER_BACK}@${DEV_HOST}" \
-      'set -euo pipefail; if [ -f /opt/sausage-store/bin/sausage-store.jar ]; then ts=$(date +%Y%m%d-%H%M%S); cp /opt/sausage-store/bin/sausage-store.jar "/opt/sausage-store/bin/sausage-store-${ts}.jar"; fi'
-    scp -P "${DEV_PORT:-22}" -i id_ci -o UserKnownHostsFile=$KN -o StrictHostKeyChecking=yes \
-      "$JAR_LOCAL" "${DEV_USER_BACK}@${DEV_HOST}:/opt/sausage-store/bin/sausage-store.jar"
-    ssh -p "${DEV_PORT:-22}" -i id_ci -o UserKnownHostsFile=$KN -o StrictHostKeyChecking=yes \
-      "${DEV_USER_BACK}@${DEV_HOST}" \
-      'chown backend:backend /opt/sausage-store/bin/sausage-store.jar'
-    ssh -p "${DEV_PORT:-22}" -i id_ci -o UserKnownHostsFile=$KN -o StrictHostKeyChecking=yes \
-      "${DEV_USER_BACK}@${DEV_HOST}" \
-      'sudo systemctl restart sausage-backend.service && sleep 2 && sudo systemctl status sausage-backend.service --no-pager -l | sed -n "1,20p"'
-    curl -sS -I "http://${DEV_HOST}/api/" | sed -n '1p;$p'
+  script:
+    - |
+      set -euo pipefail
+      JAR_LOCAL=$(ls -1 target/*.jar | head -n1)
+      # Бэкап старого JAR
+      ssh -p "${DEV_PORT:-22}" -i id_ci -o UserKnownHostsFile=$KN -o StrictHostKeyChecking=yes \
+        "${DEV_USER_BACK}@${DEV_HOST}" \
+        'set -e; if [ -f /opt/sausage-store/bin/sausage-store.jar ]; then ts=$(date +%Y%m%d-%H%M%S); cp /opt/sausage-store/bin/sausage-store.jar "/opt/sausage-store/bin/sausage-store-${ts}.jar"; fi'
+      scp -P "${DEV_PORT:-22}" -i id_ci -o UserKnownHostsFile=$KN -o StrictHostKeyChecking=yes \
+        "$JAR_LOCAL" "${DEV_USER_BACK}@${DEV_HOST}:/opt/sausage-store/bin/sausage-store.jar"
+      ssh -p "${DEV_PORT:-22}" -i id_ci -o UserKnownHostsFile=$KN -o StrictHostKeyChecking=yes \
+        "${DEV_USER_BACK}@${DEV_HOST}" \
+        'chown backend:backend /opt/sausage-store/bin/sausage-store.jar'
+      ssh -p "${DEV_PORT:-22}" -i id_ci -o UserKnownHostsFile=$KN -o StrictHostKeyChecking=yes \
+        "${DEV_USER_BACK}@${DEV_HOST}" \
+        'sudo systemctl restart sausage-backend.service && sleep 2 && sudo systemctl status sausage-backend.service --no-pager -l | sed -n "1,25p"'
+      curl -sS -I "http://${DEV_HOST}/api/" | sed -n '1p;$p'
   needs:
     - job: release
   rules:
