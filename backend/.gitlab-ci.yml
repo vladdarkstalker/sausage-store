@@ -93,7 +93,6 @@ deploy:
     - |
       set -euo pipefail
       JAR_LOCAL=$(ls -1 target/*.jar | head -n1)
-      # Бэкап старого JAR
       ssh -p "${DEV_PORT:-22}" -i id_ci -o UserKnownHostsFile=$KN -o StrictHostKeyChecking=yes \
         "${DEV_USER_BACK}@${DEV_HOST}" \
         'set -e; if [ -f /opt/sausage-store/bin/sausage-store.jar ]; then ts=$(date +%Y%m%d-%H%M%S); cp /opt/sausage-store/bin/sausage-store.jar "/opt/sausage-store/bin/sausage-store-${ts}.jar"; fi'
