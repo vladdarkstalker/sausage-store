@@ -1,9 +1,9 @@
 cache:
   paths:
-    - ${CI_PROJECT_DIR}/.m2/repository
+    - .m2/repository
 
 variables:
-  VERSION: 1.0.${CI_PIPELINE_ID}
+  VERSION: "1.0.${CI_PIPELINE_ID}"
   MAVEN_REPO_PATH: ${CI_PROJECT_DIR}/.m2/repository
   JAVA_OPTS: -XX:MaxRAMPercentage=90
 
@@ -78,6 +78,7 @@ release:
 
 deploy:
   stage: deploy
+  image: alpine:3.20
   before_script:
     - set -euo pipefail
     - apk add --no-cache openssh-client ca-certificates curl
@@ -117,8 +118,8 @@ telegram-notification:
   script:
     - |
       curl -X POST -H "Content-Type: application/json" \
-      --data "{\"chat_id\": \"CHAT_ID\", \"text\": \"send notification -> Владислав Заволженский собрал backend. Project guest token: $CI_PROJECT_URL/-/jobs/artifacts/$CI_COMMIT_SHA/download?job=build-backend-code-job\"}" \
-      https://api.telegram.org/$BOT_TOKEN/sendMessage
+      --data "{\"chat_id\": \"${CHAT_ID}\", \"text\": \"send notification -> Владислав Заволженский собрал backend. Project guest token: $CI_PROJECT_URL/-/jobs/artifacts/$CI_COMMIT_SHA/download?job=build-backend-code-job\"}" \
+      "https://api.telegram.org/bot${BOT_TOKEN}/sendMessage"
   needs:
     - job: release
   rules:
