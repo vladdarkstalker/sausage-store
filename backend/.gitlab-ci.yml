@@ -60,7 +60,7 @@ release:
     - cd backend
     - |
       VERSION="${CI_COMMIT_TAG:-${RELEASE_PREFIX:-0.0.}${CI_PIPELINE_IID}}"
-      VERSION="${VERSION/-SNAPSHOT/}"   # на всякий случай убираем суффикс
+      VERSION="${VERSION/-SNAPSHOT/}"
       echo "Release version: $VERSION"
       mvn -B versions:set -DnewVersion="$VERSION" -DgenerateBackupPoms=false
     - >
