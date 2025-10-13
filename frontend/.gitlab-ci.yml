@@ -18,9 +18,15 @@ stages:
 build:
   stage: build
   script:
-    - cd frontend
-    - npm install
+    - set -euo pipefail
+    - npm ci
     - npm run build
+    - test -f dist/frontend/index.html
+  artifacts:
+    paths:
+      - dist/frontend/
+    when: always
+    expire_in: 1 week
   rules:
     - changes:
       - frontend/**/*
@@ -63,26 +69,18 @@ deploy:
   image: alpine:3.20
   before_script:
     - set -euo pipefail
-    - apk add --no-cache openssh-client tar ca-certificates
+    - apk add --no-cache openssh-client rsync ca-certificates
     - eval "$(ssh-agent -s)"
     - printf '%s' "$SSH_PRIVATE_KEY_B64" | base64 -d > id_ci
     - chmod 600 id_ci
     - ssh-add id_ci
     - KN=known_hosts_ci
     - ssh-keyscan -p "${DEV_PORT:-22}" -H "$DEV_HOST" > "$KN"
-    - ssh -o IdentitiesOnly=yes -i id_ci -o UserKnownHostsFile=$KN -o StrictHostKeyChecking=yes -p "${DEV_PORT:-22}" "${DEV_USER_BACK:-backend}@${DEV_HOST}" 'echo OK && whoami'
-  script:
-    - tar -C frontend/dist -czf - . | ssh -T \
-        -o IdentitiesOnly=yes -i id_ci \
-        -o UserKnownHostsFile=$KN -o StrictHostKeyChecking=yes \
-        -p "${DEV_PORT:-22}" "${DEV_USER_BACK:-backend}@${DEV_HOST}" '
-          set -e
-          mkdir -p /var/www-data/dist/frontend
-          rm -rf /var/www-data/dist/frontend/*
-          tar -xzf - -C /var/www-data/dist/frontend
-          find /var/www-data/dist/frontend -type d -exec chmod 755 {} \;
-          find /var/www-data/dist/frontend -type f -exec chmod 644 {} \;
-        '
+  script: |
+    set -euo pipefail
+    rsync -avz --delete -e "ssh -p ${DEV_PORT:-22} -o UserKnownHostsFile=$KN -o StrictHostKeyChecking=yes -i id_ci" \
+      dist/frontend/ "${DEV_USER_FRONT}@${DEV_HOST}:/var/www-data/dist/frontend/"
+    curl -I --fail "http://${DEV_HOST}/" | sed -n '1p;$p'
   needs:
     - job: release
   rules:
