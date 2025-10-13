@@ -72,8 +72,7 @@ deploy:
     - ssh-keyscan -p "${DEV_PORT:-22}" -H "$DEV_HOST" > "$KN"
     - ssh -o IdentitiesOnly=yes -i id_ci -o UserKnownHostsFile=$KN -o StrictHostKeyChecking=yes -p "${DEV_PORT:-22}" "${DEV_USER_BACK:-backend}@${DEV_HOST}" 'echo OK && whoami'
   script:
-    - tar -C frontend/dist -czf - . | \
-      ssh -T -o IdentitiesOnly=yes -i id_ci -o UserKnownHostsFile=$KN -o StrictHostKeyChecking=yes -p "${DEV_PORT:-22}" "${DEV_USER_BACK:-backend}@${DEV_HOST}" '
+    - tar -C frontend/dist -czf - . | ssh -T -o IdentitiesOnly=yes -i id_ci -o UserKnownHostsFile=$KN -o StrictHostKeyChecking=yes -p "${DEV_PORT:-22}" "${DEV_USER_BACK:-backend}@${DEV_HOST}" '
         set -e;
         sudo mkdir -p /var/www-data/dist/frontend &&
         sudo rm -rf /var/www-data/dist/frontend/* &&
