@@ -71,10 +71,20 @@ deploy:
     - ssh-add ~/.ssh/id_ci
     - ssh-keyscan -H "$DEV_HOST" >> ~/.ssh/known_hosts
   script:
-    - scp -r frontend/dist/* "${DEV_USER_FRONT}@${DEV_HOST}:/var/www-data/dist/frontend/"
+    - |
+      cat > sftp_batch.txt <<'SFTP'
+      -mkdir /var/www-data/dist/frontend
+      cd /var/www-data/dist/frontend
+      lcd frontend/dist
+      put -r *
+      SFTP
+    - sftp -b sftp_batch.txt -oBatchMode=yes -oStrictHostKeyChecking=no "${DEV_USER_FRONT}@${DEV_HOST}"
+  needs:
+    - job: release
   rules:
-    - changes: [ "frontend/**/*" ]
-      when: manual
+    - changes:
+        - frontend/**/*
+      when: on_success
     - when: never
 
 telegram-notification:
