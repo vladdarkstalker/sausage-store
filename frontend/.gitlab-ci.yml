@@ -72,13 +72,14 @@ deploy:
     - ssh-keyscan -p "${DEV_PORT:-22}" -H "$DEV_HOST" > "$KN"
     - ssh -o IdentitiesOnly=yes -i id_ci -o UserKnownHostsFile=$KN -o StrictHostKeyChecking=yes -p "${DEV_PORT:-22}" "${DEV_USER_BACK:-backend}@${DEV_HOST}" 'echo OK && whoami'
   script:
-    - tar -C frontend/dist -czf - . | ssh -T -o IdentitiesOnly=yes -i id_ci -o UserKnownHostsFile=$KN -o StrictHostKeyChecking=yes -p "${DEV_PORT:-22}" "${DEV_USER_BACK:-backend}@${DEV_HOST}" '
-        set -e;
-        sudo mkdir -p /var/www-data/dist/frontend &&
-        sudo rm -rf /var/www-data/dist/frontend/* &&
-        sudo tar -xzf - -C /var/www-data/dist/frontend &&
-        sudo find /var/www-data/dist/frontend -type d -exec chmod 755 {} \; &&
-        sudo find /var/www-data/dist/frontend -type f -exec chmod 644 {} \;
+    - tar -C frontend/dist -czf - . | \
+      ssh -T -o IdentitiesOnly=yes -i id_ci -o UserKnownHostsFile=$KN -o StrictHostKeyChecking=yes -p "${DEV_PORT:-22}" "${DEV_USER_BACK:-backend}@${DEV_HOST}" '
+      set -e;
+      mkdir -p /var/www-data/dist/frontend &&
+      rm -rf /var/www-data/dist/frontend/* &&
+      tar -xzf - -C /var/www-data/dist/frontend &&
+      find /var/www-data/dist/frontend -type d -exec chmod 755 {} \; &&
+      find /var/www-data/dist/frontend -type f -exec chmod 644 {} \;
       '
   needs:
     - job: release
