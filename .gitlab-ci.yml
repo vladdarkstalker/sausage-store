@@ -16,7 +16,7 @@ frontend:
     strategy: depend
   rules:
     - changes:
-        - frontend/**/*
+      - "frontend/**/*"
       when: on_success
     - when: never
 
