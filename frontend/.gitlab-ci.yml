@@ -57,9 +57,11 @@ sonarqube-sast:
 release:
   stage: release
   image: alpine:3.20
-  needs: [sonarqube-sast]
-  script:
+  needs: [build, sonarqube-sast]     # ← тянем артефакты сборки
+  before_script:
     - set -euo pipefail
+    - apk add --no-cache curl        # ← ставим curl
+  script:
     - mkdir -p "$CI_PROJECT_DIR/artifacts"
     - tar -czvf "$CI_PROJECT_DIR/artifacts/sausage-store-${VERSION}.tar.gz" -C frontend/dist/frontend .
     - |
