@@ -91,12 +91,6 @@ deploy:
   needs:
     - job: release
     - job: build-backend
-deploy:
-  stage: deploy
-  image: alpine:3.20
-  needs:
-    - job: release
-    - job: build-backend
   before_script:
     - set -euo pipefail
     - apk add --no-cache openssh-client ca-certificates curl
