@@ -1,33 +1,33 @@
 stages:
-  - pipeline                         # Единая стадия "pipeline" — тут только триггеры дочерних пайпов
+  - pipeline
 
 default:
   cache:
-    key: "${CI_JOB_NAME}-${CI_COMMIT_REF_SLUG}"   # Ключ кеша зависит от джоба и ветки
+    key: "${CI_JOB_NAME}-${CI_COMMIT_REF_SLUG}"
     paths:
-      - ${CI_PROJECT_DIR}/.m2/repository          # Кеш для Maven локального репо
-      - .apt/                                     # Любые артефакты apt (если используются)
+      - ${CI_PROJECT_DIR}/.m2/repository
+      - .apt/
 
 frontend:
-  stage: pipeline                                 # Триггер фронта — отдельный child-pipeline
+  stage: pipeline
   trigger:
     include:
-      - local: "frontend/.gitlab-ci.yml"          # Подключаем файл из папки frontend/
-    strategy: depend                              # Родитель дождётся завершения child-пайпа
-  rules:
-    - changes:
-        - frontend/**/*                           # Запускать только если менялись файлы во frontend/
-      when: on_success
-    - when: never                                 # Иначе не запускать
-
-backend:
-  stage: pipeline                                 # Триггер бэка — отдельный child-pipeline
-  trigger:
-    include:
-      - local: "backend/.gitlab-ci.yml"           # Подключаем файл из папки backend/
+      - local: "frontend/.gitlab-ci.yml"
     strategy: depend
   rules:
     - changes:
-        - backend/**/*                            # Запускать только если менялись файлы в backend/
+        - frontend/**/*
+      when: on_success
+    - when: never
+
+backend:
+  stage: pipeline
+  trigger:
+    include:
+      - local: "backend/.gitlab-ci.yml"
+    strategy: depend
+  rules:
+    - changes:
+        - backend/**/*
       when: on_success
     - when: never
