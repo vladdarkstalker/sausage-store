@@ -91,6 +91,12 @@ deploy:
   needs:
     - job: release
     - job: build-backend
+deploy:
+  stage: deploy
+  image: alpine:3.20
+  needs:
+    - job: release
+    - job: build-backend
   before_script:
     - set -euo pipefail
     - apk add --no-cache openssh-client ca-certificates curl
@@ -100,19 +106,26 @@ deploy:
     - ssh-add id_ci
     - KN=known_hosts_ci
     - ssh-keyscan -p "${DEV_PORT:-22}" -H "$DEV_HOST" > "$KN"
-  script:
-    - |
-      set -euo pipefail
-      JAR_LOCAL=$(ls -1 backend/target/*.jar | head -n1)
-      ssh -p "${DEV_PORT:-22}" -i id_ci -o UserKnownHostsFile=$KN -o StrictHostKeyChecking=yes \
-        "${DEV_USER_BACK}@${DEV_HOST}" \
-        'set -e; if [ -f /opt/sausage-store/bin/sausage-store.jar ]; then ts=$(date +%Y%m%d-%H%M%S); cp /opt/sausage-store/bin/sausage-store.jar "/opt/sausage-store/bin/sausage-store-${ts}.jar"; fi'
-      scp -P "${DEV_PORT:-22}" -i id_ci -o UserKnownHostsFile=$KN -o StrictHostKeyChecking=yes \
-        "$JAR_LOCAL" "${DEV_USER_BACK}@${DEV_HOST}:/opt/sausage-store/bin/sausage-store.jar"
-      ssh -p "${DEV_PORT:-22}" -i id_ci -o UserKnownHostsFile=$KN -o StrictHostKeyChecking=yes \
-        "${DEV_USER_BACK}@${DEV_HOST}" \
-        'chown backend:backend /opt/sausage-store/bin/sausage-store.jar && sudo systemctl restart sausage-backend.service && sleep 2 && sudo systemctl status sausage-backend.service --no-pager -l | sed -n "1,25p"'
-      curl -sS -I "http://${DEV_HOST}/api/" | sed -n '1p;$p'
+  script: |
+    set -euo pipefail
+    JAR_LOCAL=$(ls -1 backend/target/*.jar | head -n1)
+
+    SSH_OPTS="-p ${DEV_PORT:-22} -i id_ci -o UserKnownHostsFile=$KN -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o PreferredAuthentications=publickey"
+
+    # Бэкап
+    ssh $SSH_OPTS "${DEV_USER_BACK}@${DEV_HOST}" \
+      'set -e; if [ -f /opt/sausage-store/bin/sausage-store.jar ]; then ts=$(date +%Y%m%d-%H%M%S); cp /opt/sausage-store/bin/sausage-store.jar "/opt/sausage-store/bin/sausage-store-${ts}.jar"; fi'
+
+    # Копирование
+    scp -P "${DEV_PORT:-22}" -i id_ci -o UserKnownHostsFile=$KN -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes \
+      "$JAR_LOCAL" "${DEV_USER_BACK}@${DEV_HOST}:/opt/sausage-store/bin/sausage-store.jar"
+
+    # Права + рестарт
+    ssh $SSH_OPTS "${DEV_USER_BACK}@${DEV_HOST}" \
+      'sudo chown backend:backend /opt/sausage-store/bin/sausage-store.jar && sudo systemctl restart sausage-backend.service && sleep 2 && sudo systemctl status sausage-backend.service --no-pager -l | sed -n "1,25p"'
+
+    # Дымовой тест
+    curl -sS -I "http://${DEV_HOST}/api/" | sed -n '1p;$p'
   rules:
     - changes:
         - backend/**/*
