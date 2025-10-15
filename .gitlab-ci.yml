@@ -1,5 +1,3 @@
-# --- Корневой pipeline, который запускает два child-pipeline: frontend и backend
-
 stages:
   - pipeline                         # Единая стадия "pipeline" — тут только триггеры дочерних пайпов
 
