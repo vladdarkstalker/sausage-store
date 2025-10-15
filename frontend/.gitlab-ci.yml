@@ -98,6 +98,11 @@ deploy:
       frontend/dist/frontend/ "${DEV_USER_FRONT}@${DEV_HOST}:/var/www-data/dist/frontend/"
 
     curl -I --fail "http://${DEV_HOST}/" | sed -n '1p;$p'
+  rules:
+    - changes:
+        - frontend/**/*
+      when: on_success
+    - when: never
 
 telegram-notification:
   stage: notify
