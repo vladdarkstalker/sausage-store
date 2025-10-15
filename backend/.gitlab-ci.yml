@@ -104,21 +104,31 @@ deploy:
     set -euo pipefail
     JAR_LOCAL=$(ls -1 backend/target/*.jar | head -n1)
 
-    SSH_OPTS="-p ${DEV_PORT:-22} -i id_ci -o UserKnownHostsFile=$KN -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o PreferredAuthentications=publickey"
+    SSH_OPTS="-p ${DEV_PORT:-22} -i id_ci \
+      -o UserKnownHostsFile=$KN -o StrictHostKeyChecking=yes \
+      -o IdentitiesOnly=yes -o PreferredAuthentications=publickey"
 
-    # Бэкап
-    ssh $SSH_OPTS "${DEV_USER_BACK}@${DEV_HOST}" \
-      'set -e; if [ -f /opt/sausage-store/bin/sausage-store.jar ]; then ts=$(date +%Y%m%d-%H%M%S); cp /opt/sausage-store/bin/sausage-store.jar "/opt/sausage-store/bin/sausage-store-${ts}.jar"; fi'
-
-    # Копирование
+    # Стейджинг в $HOME backend-пользователя
+    ssh $SSH_OPTS "${DEV_USER_BACK}@${DEV_HOST}" 'mkdir -p ~/deploy_backend && rm -f ~/deploy_backend/sausage-store.jar'
     scp -P "${DEV_PORT:-22}" -i id_ci -o UserKnownHostsFile=$KN -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes \
-      "$JAR_LOCAL" "${DEV_USER_BACK}@${DEV_HOST}:/opt/sausage-store/bin/sausage-store.jar"
+      "$JAR_LOCAL" "${DEV_USER_BACK}@${DEV_HOST}:~/deploy_backend/sausage-store.jar"
 
-    # Права + рестарт
-    ssh $SSH_OPTS "${DEV_USER_BACK}@${DEV_HOST}" \
-      'sudo chown backend:backend /opt/sausage-store/bin/sausage-store.jar && sudo systemctl restart sausage-backend.service && sleep 2 && sudo systemctl status sausage-backend.service --no-pager -l | sed -n "1,25p"'
+    # Бэкап старого jar и атомарная замена с root-правами
+    ssh $SSH_OPTS "${DEV_USER_BACK}@${DEV_HOST}" '
+      set -e
+      sudo mkdir -p /opt/sausage-store/bin
+      if [ -f /opt/sausage-store/bin/sausage-store.jar ]; then
+        ts=$(date +%Y%m%d-%H%M%S)
+        sudo cp /opt/sausage-store/bin/sausage-store.jar "/opt/sausage-store/bin/sausage-store-${ts}.jar"
+      fi
+      sudo mv ~/deploy_backend/sausage-store.jar /opt/sausage-store/bin/sausage-store.jar
+      sudo chown backend:backend /opt/sausage-store/bin/sausage-store.jar
+      sudo systemctl restart sausage-backend.service
+      sleep 2
+      sudo systemctl status sausage-backend.service --no-pager -l | sed -n "1,25p"
+    '
 
-    # Дымовой тест
+    # дымовой тест
     curl -sS -I "http://${DEV_HOST}/api/" | sed -n '1p;$p'
   rules:
     - changes:
