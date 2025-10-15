@@ -94,25 +94,25 @@ deploy:
       -o UserKnownHostsFile=$KN -o StrictHostKeyChecking=yes \
       -o IdentitiesOnly=yes -o PreferredAuthentications=publickey"
 
-    # Стейджинг в $HOME frontend-пользователя
+    # 1) staging в $HOME пользователя
     ssh $SSH_OPTS "${DEV_USER_FRONT}@${DEV_HOST}" 'mkdir -p ~/deploy_frontend'
     rsync -avz --delete -e "ssh $SSH_OPTS" \
       frontend/dist/frontend/ "${DEV_USER_FRONT}@${DEV_HOST}:~/deploy_frontend/"
 
-    # Синхронизация в боевую директорию под sudo
-    ssh $SSH_OPTS "${DEV_USER_FRONT}@${DEV_HOST}" '
+    # 2) синхронизация под sudo (пароль из FRONT_SUDO_PASS)
+    ssh $SSH_OPTS "${DEV_USER_FRONT}@${DEV_HOST}" "
       set -e
-      sudo mkdir -p /var/www-data/dist/frontend
-      # убедимся что rsync есть
+      SUDOPASS='${FRONT_SUDO_PASS}'
+      echo \"\$SUDOPASS\" | sudo -S -p '' mkdir -p /var/www-data/dist/frontend
       if ! command -v rsync >/dev/null 2>&1; then
-        sudo apt-get update -y && sudo apt-get install -y rsync
+        echo \"\$SUDOPASS\" | sudo -S -p '' apt-get update -y
+        echo \"\$SUDOPASS\" | sudo -S -p '' apt-get install -y rsync
       fi
-      # синхронизация содержимого
-      sudo rsync -a --delete ~/deploy_frontend/ /var/www-data/dist/frontend/
-      sudo chown -R frontend:frontend /var/www-data/dist/frontend
-    '
+      echo \"\$SUDOPASS\" | sudo -S -p '' rsync -a --delete ~/deploy_frontend/ /var/www-data/dist/frontend/
+      echo \"\$SUDOPASS\" | sudo -S -p '' chown -R frontend:frontend /var/www-data/dist/frontend
+    "
 
-    # дымовой тест
+    # 3) дымовой тест
     curl -I --fail "http://${DEV_HOST}/" | sed -n '1p;$p'
   rules:
     - changes:
