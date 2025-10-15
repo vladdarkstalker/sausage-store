@@ -89,14 +89,15 @@ deploy:
     - ssh-keyscan -p "${DEV_PORT:-22}" -H "$DEV_HOST" > "$KN"
   script: |
     set -euo pipefail
-    rsync -avz --delete -e "ssh -p ${DEV_PORT:-22} -o UserKnownHostsFile=$KN -o StrictHostKeyChecking=yes -i id_ci" \
+
+    SSH_OPTS="-p ${DEV_PORT:-22} -i id_ci \
+      -o UserKnownHostsFile=$KN -o StrictHostKeyChecking=yes \
+      -o IdentitiesOnly=yes -o PreferredAuthentications=publickey"
+
+    rsync -avz --delete -e "ssh $SSH_OPTS" \
       frontend/dist/frontend/ "${DEV_USER_FRONT}@${DEV_HOST}:/var/www-data/dist/frontend/"
+
     curl -I --fail "http://${DEV_HOST}/" | sed -n '1p;$p'
-  rules:
-    - changes:
-        - frontend/**/*
-      when: on_success
-    - when: never
 
 telegram-notification:
   stage: notify
