@@ -10,7 +10,6 @@ stages:
   - build
   - test
   - release
-  - deploy
   - notify
 
 build:
