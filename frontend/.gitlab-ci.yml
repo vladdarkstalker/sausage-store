@@ -7,14 +7,14 @@ variables:
   VERSION: "1.0.${CI_PIPELINE_ID}"
 
 stages:
-  - build
-  - test
-  - release
-  - deploy
-  - notify
+  - build_frontend
+  - test_frontend
+  - release_frontend
+  - deploy_frontend
+  - notify_frontend
 
-build:
-  stage: build
+build_frontend:
+  stage: build_frontend
   image: node:16-bullseye
   script:
     - set -euo pipefail
@@ -33,9 +33,9 @@ build:
     - when: never
 
 sonarqube-sast:
-  stage: test
+  stage: test_frontend
   image: sonarsource/sonar-scanner-cli:latest
-  needs: [build]
+  needs: [build_frontend]
   script:
     - >
       sonar-scanner
@@ -52,10 +52,10 @@ sonarqube-sast:
       when: on_success
     - when: never
 
-release:
-  stage: release
+release_frontend:
+  stage: release_frontend
   image: alpine:3.20
-  needs: [build, sonarqube-sast]
+  needs: [build_frontend, sonarqube-sast]
   before_script:
     - set -euo pipefail
     - apk add --no-cache curl
@@ -70,10 +70,10 @@ release:
       when: on_success
     - when: never
 
-deploy:
-  stage: deploy
+deploy_frontend:
+  stage: deploy_frontend
   image: alpine:3.20
-  needs: [release]
+  needs: [release_frontend]
   before_script:
     - set -euo pipefail
     - apk add --no-cache openssh-client curl
@@ -101,7 +101,7 @@ deploy:
     - when: never
 
 telegram-notification:
-  stage: notify
+  stage: notify_frontend
   image: alpine:3.20
   needs: [deploy]
   script:
