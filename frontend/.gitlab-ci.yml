@@ -110,8 +110,7 @@ telegram-notification:
       --data "{\"chat_id\": \"${CHAT_ID}\", \"text\": \"Frontend built & deployed • ${CI_PROJECT_PATH} • ${CI_COMMIT_SHORT_SHA}\"}"
       "https://api.telegram.org/bot${BOT_TOKEN}/sendMessage"
   rules:
-    - changes:
-        - frontend/**/*
+    - changes: [frontend/**/*]
       when: on_success
     - if: '$CI_COMMIT_MESSAGE =~ /send notification/'
     - when: never
