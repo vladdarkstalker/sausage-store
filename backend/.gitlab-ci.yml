@@ -90,7 +90,7 @@ deploy:
     - ssh-add ~/.ssh/id_ci
     - mkdir -p ~/.ssh && chmod 700 ~/.ssh
     - ssh-keyscan -p "${DEV_PORT:-22}" -H "$DEV_HOST" >> ~/.ssh/known_hosts
-  script:
+  script: >
     ssh ${DEV_USER_BACK}@${DEV_HOST} "
       set -e
       curl --fail -u ${NEXUS_REPO_USER}:${NEXUS_REPO_PASS}
