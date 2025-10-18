@@ -17,7 +17,7 @@ stages:
   - deploy
   - notify
 
-build-backend:
+build:
   stage: build
   image: maven:3.9-eclipse-temurin-17
   script:
@@ -33,15 +33,14 @@ build-backend:
       - backend/target/*.jar
     expire_in: 1 week
   rules:
-    - changes:
-        - backend/**/*
+    - changes: [backend/**/*]
       when: on_success
     - when: never
 
 sonarqube-sast:
   stage: test
   image: maven:3.9-eclipse-temurin-17
-  needs: [build-backend]
+  needs: [build]
   script:
     - |
       set -euo pipefail
@@ -54,8 +53,7 @@ sonarqube-sast:
         -Dsonar.login="${SONAR_LOGIN_BACK}" \
         -Dsonar.projectName="SausageStore"
   rules:
-    - changes:
-        - backend/**/*
+    - changes: [backend/**/*]
       when: on_success
     - when: never
 
@@ -73,73 +71,37 @@ release:
       mvn -B versions:set -DnewVersion="$VERSION" -DgenerateBackupPoms=false
       mvn -B deploy -DskipTests \
         -Dmaven.repo.local=${CI_PROJECT_DIR}/.m2/repository \
-        -s ../.ci/settings.xml \
-        -DaltDeploymentRepository=sausage-store::default::https://nexus.praktikum-services.tech/repository/std-ext-023-27_backend_
-  artifacts:
-    paths:
-      - backend/target/*.jar
-    expire_in: 1 week
+        -s "$CI_PROJECT_DIR/.m2/settings.xml" \
+        -DaltDeploymentRepository=sausage-store::default::${NEXUS_REPO_URL}/${NEXUS_REPO_BACKEND_NAME}
   rules:
-    - changes:
-        - backend/**/*
+    - changes: [backend/**/*]
       when: on_success
     - when: never
 
 deploy:
   stage: deploy
   image: alpine:3.20
-  needs:
-    - job: release
-    - job: build-backend
+  needs: [release]
   before_script:
     - set -euo pipefail
     - apk add --no-cache openssh-client ca-certificates curl
     - eval "$(ssh-agent -s)"
-    - printf '%s' "$SSH_PRIVATE_KEY_B64" | base64 -d > id_ci
-    - chmod 600 id_ci
-    - ssh-add id_ci
-    - KN=known_hosts_ci
-    - ssh-keyscan -p "${DEV_PORT:-22}" -H "$DEV_HOST" > "$KN"
-  script: |
-    set -euo pipefail
-    JAR_LOCAL=$(ls -1 backend/target/*.jar | head -n1)
-
-    SSH_OPTS="-p ${DEV_PORT:-22} -i id_ci \
-      -o UserKnownHostsFile=$KN -o StrictHostKeyChecking=yes \
-      -o IdentitiesOnly=yes -o PreferredAuthentications=publickey"
-
-    # Стейджинг в $HOME удалённого пользователя
-    ssh $SSH_OPTS "${DEV_USER_BACK}@${DEV_HOST}" 'mkdir -p ~/deploy_backend && rm -f ~/deploy_backend/sausage-store.jar'
-
-    scp -P "${DEV_PORT:-22}" -i id_ci \
-      -o UserKnownHostsFile=$KN -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes \
-      "$JAR_LOCAL" "${DEV_USER_BACK}@${DEV_HOST}:~/deploy_backend/sausage-store.jar"
-
-    # Атомарная замена под sudo. Если BACK_SUDO_PASS пуст — пробуем sudo без пароля, иначе скармливаем по stdin.
-    ssh $SSH_OPTS "${DEV_USER_BACK}@${DEV_HOST}" "
+    - install -m 600 "$SSH_PRIVATE_KEY_FILE_BACKEND" ~/.ssh/id_ci
+    - ssh-add ~/.ssh/id_ci
+    - mkdir -p ~/.ssh && chmod 700 ~/.ssh
+    - ssh-keyscan -p "${DEV_PORT:-22}" -H "$DEV_HOST" >> ~/.ssh/known_hosts
+  script:
+    ssh ${DEV_USER_BACK}@${DEV_HOST} "
       set -e
-      SUDOPASS='${BACK_SUDO_PASS:-}'
-      run(){ if [ -n \"\$SUDOPASS\" ]; then echo \"\$SUDOPASS\" | sudo -S -p '' \"\$@\"; else sudo \"\$@\"; fi; }
-
-      run mkdir -p /opt/sausage-store/bin
-
-      if [ -f /opt/sausage-store/bin/sausage-store.jar ]; then
-        ts=\$(date +%Y%m%d-%H%M%S)
-        run cp /opt/sausage-store/bin/sausage-store.jar \"/opt/sausage-store/bin/sausage-store-\$ts.jar\"
-      fi
-
-      run mv ~/deploy_backend/sausage-store.jar /opt/sausage-store/bin/sausage-store.jar
-      run chown backend:backend /opt/sausage-store/bin/sausage-store.jar
-      run systemctl restart sausage-backend.service
-      sleep 2
-      run systemctl status sausage-backend.service --no-pager -l | sed -n '1,25p'
+      curl --fail -u ${NEXUS_REPO_USER}:${NEXUS_REPO_PASS}
+           -o /opt/sausage-store/bin/sausage-store-${VERSION}.jar
+           ${NEXUS_REPO_URL}/${NEXUS_REPO_BACKEND_NAME}/com/yandex/practicum/devops/sausage-store/${VERSION}/sausage-store-${VERSION}.jar &&
+      ln -sfn /opt/sausage-store/bin/sausage-store-${VERSION}.jar /opt/sausage-store/bin/sausage-store.jar &&
+      systemctl restart sausage-backend.service &&
+      systemctl is-active --quiet sausage-backend.service
     "
-
-    # дымовой тест
-    curl -sS -I "http://${DEV_HOST}/api/" | sed -n '1p;$p'
   rules:
-    - changes:
-        - backend/**/*
+    - changes: [backend/**/*]
       when: on_success
     - when: never
 
