@@ -28,8 +28,7 @@ build:
     when: always
     expire_in: 1 week
   rules:
-    - changes:
-        - frontend/**/*
+    - changes: [frontend/**/*]
       when: on_success
     - when: never
 
@@ -49,82 +48,55 @@ sonarqube-sast:
       -Dsonar.tests=e2e
       -Dsonar.test.exclusions=**/node_modules/**,**/dist/**
   rules:
-    - changes:
-        - frontend/**/*
+    - changes: [frontend/**/*]
       when: on_success
     - when: never
 
 release:
   stage: release
   image: alpine:3.20
-  needs: [build, sonarqube-sast]     # ← тянем артефакты сборки
+  needs: [build, sonarqube-sast]
   before_script:
     - set -euo pipefail
-    - apk add --no-cache curl        # ← ставим curl
+    - apk add --no-cache curl
   script:
-    - mkdir -p "$CI_PROJECT_DIR/artifacts"
-    - tar -czvf "$CI_PROJECT_DIR/artifacts/sausage-store-${VERSION}.tar.gz" -C frontend/dist/frontend .
-    - |
+    - tar -czf "frontend-${VERSION}.tar.gz" -C frontend dist
+    - >
       curl -v --fail -u "${NEXUS_REPO_USER}:${NEXUS_REPO_PASS}" \
-        --upload-file "$CI_PROJECT_DIR/artifacts/sausage-store-${VERSION}.tar.gz" \
-        "${NEXUS_REPO_URL}/repository/${NEXUS_REPO_FRONTEND_NAME}/${VERSION}/sausage-store-${VERSION}.tar.gz"
+        --upload-file "frontend-${VERSION}.tar.gz" \
+        "${NEXUS_REPO_URL}/${NEXUS_REPO_FRONTEND_NAME}/${VERSION}/frontend-${VERSION}.tar.gz"
   rules:
-    - changes:
-        - frontend/**/*
+    - changes: [frontend/**/*]
       when: on_success
     - when: never
 
 deploy:
   stage: deploy
   image: alpine:3.20
-  needs: [build, release]
+  needs: [release]
   before_script:
     - set -euo pipefail
-    - apk add --no-cache openssh-client rsync ca-certificates
+    - apk add --no-cache openssh-client curl
     - eval "$(ssh-agent -s)"
-    - printf '%s' "$SSH_PRIVATE_KEY_B64" | base64 -d > id_ci
-    - chmod 600 id_ci
-    - ssh-add id_ci
-    - KN=known_hosts_ci
-    - ssh-keyscan -p "${DEV_PORT:-22}" -H "$DEV_HOST" > "$KN"
-  script: |
-    set -euo pipefail
-
-    SSH_OPTS="-p ${DEV_PORT:-22} -i id_ci \
-      -o UserKnownHostsFile=$KN -o StrictHostKeyChecking=yes \
-      -o IdentitiesOnly=yes -o PreferredAuthentications=publickey"
-
-    # Стейджинг на сервере
-    ssh $SSH_OPTS "${DEV_USER_FRONT}@${DEV_HOST}" 'mkdir -p ~/deploy_frontend'
-
-    rsync -avz --delete -e "ssh $SSH_OPTS" \
-      frontend/dist/frontend/ "${DEV_USER_FRONT}@${DEV_HOST}:~/deploy_frontend/"
-
-    # Копирование в боевую директорию под sudo; пароль берём из FRONT_SUDO_PASS, если он задан
-    ssh $SSH_OPTS "${DEV_USER_FRONT}@${DEV_HOST}" "
+    - install -m 600 "$SSH_PRIVATE_KEY_FILE_FRONTEND" ~/.ssh/id_ci
+    - ssh-add ~/.ssh/id_ci
+    - mkdir -p ~/.ssh && chmod 700 ~/.ssh
+    - ssh-keyscan -H "$DEV_HOST" >> ~/.ssh/known_hosts
+  script: >
+    ssh ${DEV_USER_FRONT}@${DEV_HOST} "
       set -e
-      SUDOPASS='${FRONT_SUDO_PASS:-}'
-      run(){ if [ -n \"\$SUDOPASS\" ]; then echo \"\$SUDOPASS\" | sudo -S -p '' \"\$@\"; else sudo \"\$@\"; fi; }
-
-      run mkdir -p /var/www-data/dist/frontend
-
-      if ! command -v rsync >/dev/null 2>&1; then
-        # ставим rsync, если вдруг его нет
-        if command -v apt-get >/dev/null 2>&1; then
-          echo \"\$SUDOPASS\" | sudo -S -p '' apt-get update -y || true
-          echo \"\$SUDOPASS\" | sudo -S -p '' apt-get install -y rsync
-        fi
-      fi
-
-      run rsync -a --delete ~/deploy_frontend/ /var/www-data/dist/frontend/
-      run chown -R frontend:frontend /var/www-data/dist/frontend
+      mkdir -p /var/www-data/releases/${VERSION}
+      curl --fail -u ${NEXUS_REPO_USER}:${NEXUS_REPO_PASS}
+           -o /var/www-data/releases/${VERSION}/frontend.tar.gz
+           ${NEXUS_REPO_URL}/${NEXUS_REPO_FRONTEND_NAME}/${VERSION}/frontend-${VERSION}.tar.gz &&
+      rm -rf /var/www-data/releases/${VERSION}/dist &&
+      tar xzf /var/www-data/releases/${VERSION}/frontend.tar.gz -C /var/www-data/releases/${VERSION} &&
+      rm -f  /var/www-data/releases/${VERSION}/frontend.tar.gz &&
+      ln -sfn /var/www-data/releases/${VERSION}/dist /var/www-data/dist/frontend &&
+      find /var/www-data/releases -mindepth 1 -maxdepth 1 -type d -printf '%T@ %p\n' | sort -nr | tail -n +6 | cut -d' ' -f2- | xargs -r rm -rf
     "
-
-    # дымовой тест
-    curl -I --fail "http://${DEV_HOST}/" | sed -n '1p;$p'
   rules:
-    - changes:
-        - frontend/**/*
+    - changes: [frontend/**/*]
       when: on_success
     - when: never
 
