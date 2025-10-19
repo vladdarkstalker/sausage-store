@@ -109,7 +109,7 @@ deploy_backend:
           ln -sfn "/opt/sausage-store/bin/sausage-store-${VER}.jar" "/opt/sausage-store/bin/sausage-store.jar"
           systemctl restart sausage-backend.service
           systemctl is-active --quiet sausage-backend.service
-        REMOTE
+          REMOTE
   rules:
     - changes: [backend/**/*]
       when: on_success
