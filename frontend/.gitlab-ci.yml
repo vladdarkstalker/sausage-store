@@ -86,9 +86,9 @@ deploy_frontend:
     - set -euo pipefail
     - apk add --no-cache openssh-client curl
     - eval "$(ssh-agent -s)"
+    - mkdir -p ~/.ssh && chmod 700 ~/.ssh
     - install -m 600 "$SSH_PRIVATE_KEY_FILE_FRONTEND" ~/.ssh/id_ci
     - ssh-add ~/.ssh/id_ci
-    - mkdir -p ~/.ssh && chmod 700 ~/.ssh
     - ssh-keyscan -H "$DEV_HOST" >> ~/.ssh/known_hosts
   script: >
     ssh ${DEV_USER_FRONT}@${DEV_HOST} "
@@ -96,7 +96,7 @@ deploy_frontend:
       mkdir -p /var/www-data/releases/${VERSION}
       curl --fail -u ${NEXUS_REPO_USER}:${NEXUS_REPO_PASS}
            -o /var/www-data/releases/${VERSION}/frontend.tar.gz
-           ${NEXUS_REPO_URL}/${NEXUS_REPO_FRONTEND_NAME}/${VERSION}/frontend-${VERSION}.tar.gz &&
+           ${NEXUS_REPO_URL}/repository/${NEXUS_REPO_FRONTEND_NAME}/${VERSION}/frontend-${VERSION}.tar.gz &&
       rm -rf /var/www-data/releases/${VERSION}/dist &&
       tar xzf /var/www-data/releases/${VERSION}/frontend.tar.gz -C /var/www-data/releases/${VERSION} &&
       rm -f  /var/www-data/releases/${VERSION}/frontend.tar.gz &&
