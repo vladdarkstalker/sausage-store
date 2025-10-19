@@ -88,22 +88,32 @@ deploy_backend:
     - set -euo pipefail
     - apk add --no-cache openssh-client curl
     - mkdir -p ~/.ssh && chmod 700 ~/.ssh
-    - test -n "${SSH_PRIVATE_KEY_B64_BACKEND:-}" || (echo "SSH_PRIVATE_KEY_B64_BACKEND is empty"; exit 1)
+    - test -n "${SSH_PRIVATE_KEY_B64_BACKEND:-}" || { echo "SSH_PRIVATE_KEY_B64_BACKEND is empty"; exit 1; }
     - printf '%s' "$SSH_PRIVATE_KEY_B64_BACKEND" | base64 -d | tr -d '\r' > ~/.ssh/id_ci
     - chmod 600 ~/.ssh/id_ci
     - eval "$(ssh-agent -s)"
     - ssh-add ~/.ssh/id_ci
     - ssh-keyscan -p "${DEV_PORT:-22}" -H "$DEV_HOST" >> ~/.ssh/known_hosts
-  script: >
-    ssh ${DEV_USER_BACK}@${DEV_HOST} "
-      set -e
-      curl --fail -u ${NEXUS_REPO_USER}:${NEXUS_REPO_PASS}
-           -o /opt/sausage-store/bin/sausage-store-${VERSION}.jar
-           ${NEXUS_REPO_URL}/${NEXUS_REPO_BACKEND_NAME}/com/yandex/practicum/devops/sausage-store/${VERSION}/sausage-store-${VERSION}.jar &&
-      ln -sfn /opt/sausage-store/bin/sausage-store-${VERSION}.jar /opt/sausage-store/bin/sausage-store.jar &&
-      systemctl restart sausage-backend.service &&
-      systemctl is-active --quiet sausage-backend.service
-    "
+  script:
+    - test -n "${NEXUS_REPO_URL:-}" || { echo "NEXUS_REPO_URL is required"; exit 1; }
+    - test -n "${NEXUS_REPO_BACKEND_NAME:-}" || { echo "NEXUS_REPO_BACKEND_NAME is required"; exit 1; }
+    - test -n "${NEXUS_REPO_USER:-}" || { echo "NEXUS_REPO_USER is required"; exit 1; }
+    - test -n "${NEXUS_REPO_PASS:-}" || { echo "NEXUS_REPO_PASS is required"; exit 1; }
+    - test -n "${VERSION:-}" || { echo "VERSION is required"; exit 1; }
+    - BACK_URL="${NEXUS_REPO_URL%/}/repository/${NEXUS_REPO_BACKEND_NAME}/com/yandex/practicum/devops/sausage-store/${VERSION}/sausage-store-${VERSION}.jar"
+    - echo "DEBUG BACK_URL=${BACK_URL}"
+    - >
+      ssh -p "${DEV_PORT:-22}" -o StrictHostKeyChecking=yes
+      "${DEV_USER_BACK}@${DEV_HOST}" "
+        set -e
+        echo 'Downloading: ${BACK_URL}'
+        curl --fail -u '${NEXUS_REPO_USER}:${NEXUS_REPO_PASS}'
+             -o /opt/sausage-store/bin/sausage-store-${VERSION}.jar
+             '${BACK_URL}'
+        ln -sfn /opt/sausage-store/bin/sausage-store-${VERSION}.jar /opt/sausage-store/bin/sausage-store.jar
+        systemctl restart sausage-backend.service
+        systemctl is-active --quiet sausage-backend.service
+      "
   rules:
     - changes: [backend/**/*]
       when: on_success
