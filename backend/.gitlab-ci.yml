@@ -64,18 +64,17 @@ release_backend:
   stage: release_backend
   image: maven:3.9-eclipse-temurin-17
   needs: [sonarqube-sast]
-  script:
-    - |
-      set -euo pipefail
-      cd backend
-      VERSION="${CI_COMMIT_TAG:-${RELEASE_PREFIX:-0.0.}${CI_PIPELINE_IID}}"
-      VERSION="${VERSION/-SNAPSHOT/}"
-      echo "Release version: $VERSION"
-      mvn -B versions:set -DnewVersion="$VERSION" -DgenerateBackupPoms=false
-      mvn -B deploy -DskipTests \
-        -Dmaven.repo.local=${CI_PROJECT_DIR}/.m2/repository \
-        -s "$CI_PROJECT_DIR/.m2/settings.xml" \
-        -DaltDeploymentRepository=sausage-store::default::${NEXUS_REPO_URL}/${NEXUS_REPO_BACKEND_NAME}
+  script: |
+    set -euo pipefail
+    cd backend
+    VERSION="${CI_COMMIT_TAG:-${RELEASE_PREFIX:-0.0.}${CI_PIPELINE_IID}}"
+    VERSION="${VERSION/-SNAPSHOT/}"
+    echo "Release version: $VERSION"
+    mvn -B versions:set -DnewVersion="$VERSION" -DgenerateBackupPoms=false
+    mvn -B deploy -DskipTests \
+      -Dmaven.repo.local="${CI_PROJECT_DIR}/.m2/repository" \
+      -s ../.ci/settings.xml \
+      -DaltDeploymentRepository=sausage-store::default::${NEXUS_REPO_URL}/${NEXUS_REPO_BACKEND_NAME}
   rules:
     - changes: [backend/**/*]
       when: on_success
