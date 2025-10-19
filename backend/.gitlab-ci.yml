@@ -85,10 +85,16 @@ deploy_backend:
   image: alpine:3.20
   needs: [release_backend]
   before_script:
-    - |
-      BYTES=$(wc -c < ~/.ssh/id_ci || true)
-      echo "id_ci size: ${BYTES} bytes"
-      head -n1 ~/.ssh/id_ci | grep -Eq 'BEGIN OPENSSH PRIVATE KEY|BEGIN RSA PRIVATE KEY' || (echo "ERROR: not a PRIVATE key"; exit 1)
+    - set -euo pipefail
+    - apk add --no-cache openssh-client curl
+    - mkdir -p ~/.ssh && chmod 700 ~/.ssh
+    - test -s "$SSH_PRIVATE_KEY_FILE_BACKEND" || (echo "SSH_PRIVATE_KEY_FILE_BACKEND is empty"; exit 1)
+    - cp "$SSH_PRIVATE_KEY_FILE_BACKEND" ~/.ssh/id_ci
+    - sed -i 's/\r$//' ~/.ssh/id_ci
+    - chmod 600 ~/.ssh/id_ci
+    - eval "$(ssh-agent -s)"
+    - ssh-add ~/.ssh/id_ci
+    - ssh-keyscan -p "${DEV_PORT:-22}" -H "$DEV_HOST" >> ~/.ssh/known_hosts
   script: >
     ssh ${DEV_USER_BACK}@${DEV_HOST} "
       set -e
