@@ -86,12 +86,14 @@ deploy_backend:
   needs: [release_backend]
   before_script:
     - set -euo pipefail
-    - apk add --no-cache openssh-client ca-certificates curl
+    - apk add --no-cache openssh-client curl
     - mkdir -p ~/.ssh && chmod 700 ~/.ssh
-    - cp "$SSH_PRIVATE_KEY_FILE_BACKEND" ~/.ssh/id_ci
-    - sed -i 's/\r$//' ~/.ssh/id_ci
+    - printf '%s' "$SSH_PRIVATE_KEY_B64_FRONTEND" | base64 -d > ~/.ssh/id_ci   # или BACKEND
     - chmod 600 ~/.ssh/id_ci
-    - ssh-keygen -l -f ~/.ssh/id_ci >/dev/null
+    - BYTES=$(wc -c < ~/.ssh/id_ci || true)
+    - echo "id_ci size: ${BYTES} bytes"
+    - head -n1 ~/.ssh/id_ci | grep -Eq 'BEGIN OPENSSH PRIVATE KEY|BEGIN RSA PRIVATE KEY' || (echo "ERROR: not a PRIVATE key"; exit 1)
+    - ssh-keygen -lf ~/.ssh/id_ci >/dev/null || (echo "ERROR: ssh-keygen can't read key"; exit 1)
     - eval "$(ssh-agent -s)"
     - ssh-add ~/.ssh/id_ci
     - ssh-keyscan -p "${DEV_PORT:-22}" -H "$DEV_HOST" >> ~/.ssh/known_hosts
