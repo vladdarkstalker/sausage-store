@@ -74,7 +74,7 @@ release_backend:
     mvn -B deploy -DskipTests \
       -Dmaven.repo.local="${CI_PROJECT_DIR}/.m2/repository" \
       -s ../.ci/settings.xml \
-      -DaltDeploymentRepository=sausage-store::default::${NEXUS_REPO_URL}/${NEXUS_REPO_BACKEND_NAME}
+      -DaltDeploymentRepository=sausage-store::default::${NEXUS_REPO_URL}/repository/${NEXUS_REPO_BACKEND_NAME}
   rules:
     - changes: [backend/**/*]
       when: on_success
