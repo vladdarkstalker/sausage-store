@@ -63,8 +63,7 @@ release_backend:
   script: |
     set -euo pipefail
     cd backend
-    VERSION="${CI_COMMIT_TAG:-0.0.${CI_PIPELINE_IID}}"
-    VERSION="${VERSION/-SNAPSHOT/}"
+    VERSION="0.0.${CI_PIPELINE_IID}"
     echo "Release version: ${VERSION}"
     NEXUS_BASE="${NEXUS_REPO_URL%/}"
     REPO_URL="${NEXUS_BASE}/repository/${NEXUS_REPO_BACKEND_NAME}"
