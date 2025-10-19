@@ -3,7 +3,7 @@ cache:
     - .m2/repository
 
 variables:
-  VERSION: "1.0.${CI_PIPELINE_ID}"
+  VERSION: "0.0.${CI_PIPELINE_IID}"
   MAVEN_REPO_PATH: "${CI_PROJECT_DIR}/.m2/repository"
   JAVA_OPTS: "-XX:MaxRAMPercentage=90"
 
@@ -21,13 +21,12 @@ build_backend:
   stage: build_backend
   image: maven:3.9-eclipse-temurin-17
   script:
-    - |
-      set -euo pipefail
-      cd backend
-      mvn -B -Dmaven.repo.local="${MAVEN_REPO_PATH}" -DskipTests clean package
-      JAR_PATH=$(ls -1 target/*.jar | head -n1)
-      echo "Jar: $JAR_PATH"
-      test -f "$JAR_PATH"
+    - set -euo pipefail
+    - cd backend
+    - mvn -B -Dmaven.repo.local="${MAVEN_REPO_PATH}" -DskipTests clean package
+    - JAR_PATH="$(ls -1 target/*.jar | head -n1)"
+    - echo "Jar: ${JAR_PATH}"
+    - test -f "${JAR_PATH}"
   artifacts:
     paths:
       - backend/target/*.jar
@@ -42,16 +41,16 @@ sonarqube-sast:
   image: maven:3.9-eclipse-temurin-17
   needs: [build_backend]
   script:
-    - |
-      set -euo pipefail
-      cd backend
-      mvn -B verify
-      mvn -B sonar:sonar \
-        -Dsonar.qualitygate.wait=true \
-        -Dsonar.projectKey="${SONAR_PROJECT_KEY_BACK}" \
-        -Dsonar.host.url="${SONARQUBE_URL}" \
-        -Dsonar.login="${SONAR_LOGIN_BACK}" \
-        -Dsonar.projectName="SausageStore"
+    - set -euo pipefail
+    - cd backend
+    - mvn -B verify
+    - >
+      mvn -B sonar:sonar
+      -Dsonar.qualitygate.wait=true
+      -Dsonar.projectKey="${SONAR_PROJECT_KEY_BACK}"
+      -Dsonar.host.url="${SONARQUBE_URL}"
+      -Dsonar.login="${SONAR_LOGIN_BACK}"
+      -Dsonar.projectName="SausageStore"
   rules:
     - changes: [backend/**/*]
       when: on_success
@@ -61,17 +60,21 @@ release_backend:
   stage: release_backend
   image: maven:3.9-eclipse-temurin-17
   needs: [sonarqube-sast]
-  script:
-    - set -euo pipefail
-    - cd backend
-    - VERSION="${CI_COMMIT_TAG:-${RELEASE_PREFIX:-0.0.}${CI_PIPELINE_IID}}"
-    - VERSION="${VERSION/-SNAPSHOT/}"
-    - echo "Release version: ${VERSION}"
-    - NEXUS_BASE="${NEXUS_REPO_URL%/}"
-    - REPO_URL="${NEXUS_BASE}/repository/${NEXUS_REPO_BACKEND_NAME}"
-    - echo "Deploying to: ${REPO_URL}"
-    - mvn -B versions:set -DnewVersion="${VERSION}" -DgenerateBackupPoms=false
-    - mvn -B deploy -DskipTests -Dmaven.repo.local="${MAVEN_REPO_PATH}" -s ../.ci/settings.xml -DaltDeploymentRepository=sausage-store::default::"${REPO_URL}" -Dproject.scm.disabled=true
+  script: |
+    set -euo pipefail
+    cd backend
+    VERSION="${CI_COMMIT_TAG:-0.0.${CI_PIPELINE_IID}}"
+    VERSION="${VERSION/-SNAPSHOT/}"
+    echo "Release version: ${VERSION}"
+    NEXUS_BASE="${NEXUS_REPO_URL%/}"
+    REPO_URL="${NEXUS_BASE}/repository/${NEXUS_REPO_BACKEND_NAME}"
+    echo "Deploying to: ${REPO_URL}"
+    mvn -B versions:set -DnewVersion="${VERSION}" -DgenerateBackupPoms=false
+    mvn -B deploy -DskipTests \
+      -Dmaven.repo.local="${MAVEN_REPO_PATH}" \
+      -s ../.ci/settings.xml \
+      -DaltDeploymentRepository=sausage-store::default::"${REPO_URL}" \
+      -Dproject.scm.disabled=true
   rules:
     - changes: [backend/**/*]
       when: on_success
@@ -91,29 +94,29 @@ deploy_backend:
     - eval "$(ssh-agent -s)"
     - ssh-add ~/.ssh/id_ci
     - ssh-keyscan -p "${DEV_PORT:-22}" -H "$DEV_HOST" >> ~/.ssh/known_hosts
-  script:
-    - test -n "${NEXUS_REPO_URL:-}" || { echo "NEXUS_REPO_URL is required"; exit 1; }
-    - test -n "${NEXUS_REPO_BACKEND_NAME:-}" || { echo "NEXUS_REPO_BACKEND_NAME is required"; exit 1; }
-    - test -n "${NEXUS_REPO_USER:-}" || { echo "NEXUS_REPO_USER is required"; exit 1; }
-    - test -n "${NEXUS_REPO_PASS:-}" || { echo "NEXUS_REPO_PASS is required"; exit 1; }
-    - test -n "${VERSION:-}" || { echo "VERSION is required"; exit 1; }
-    - |
-      BACK_URL="${NEXUS_REPO_URL%/}/repository/${NEXUS_REPO_BACKEND_NAME}/com/yandex/practicum/devops/sausage-store/${VERSION}/sausage-store-${VERSION}.jar"
-      echo "DEBUG BACK_URL=${BACK_URL}"
-    - |
-      ssh -p "${DEV_PORT:-22}" -o StrictHostKeyChecking=yes \
-        "${DEV_USER_BACK}@${DEV_HOST}" \
-        bash -s -- "${BACK_URL}" "${NEXUS_REPO_USER}:${NEXUS_REPO_PASS}" "${VERSION}" <<'REMOTE'
-      set -e
-      URL="$1"
-      CREDS="$2"
-      VER="$3"
-      echo "Downloading: ${URL}"
-      mkdir -p /opt/sausage-store/bin
-      curl --fail -u "${CREDS}" -o "/opt/sausage-store/bin/sausage-store-${VER}.jar" "${URL}"
-      ln -sfn "/opt/sausage-store/bin/sausage-store-${VER}.jar" "/opt/sausage-store/bin/sausage-store.jar"
-      systemctl restart sausage-backend.service
-      systemctl is-active --quiet sausage-backend.service
+  script: |
+    set -e
+    test -n "${NEXUS_REPO_URL:-}"          || { echo "NEXUS_REPO_URL is required"; exit 1; }
+    test -n "${NEXUS_REPO_BACKEND_NAME:-}" || { echo "NEXUS_REPO_BACKEND_NAME is required"; exit 1; }
+    test -n "${NEXUS_REPO_USER:-}"         || { echo "NEXUS_REPO_USER is required"; exit 1; }
+    test -n "${NEXUS_REPO_PASS:-}"         || { echo "NEXUS_REPO_PASS is required"; exit 1; }
+    test -n "${VERSION:-}"                  || { echo "VERSION is required"; exit 1; }
+    BACK_URL="${NEXUS_REPO_URL%/}/repository/${NEXUS_REPO_BACKEND_NAME}/com/yandex/practicum/devops/sausage-store/${VERSION}/sausage-store-${VERSION}.jar"
+    echo "DEBUG BACK_URL=${BACK_URL}"
+    ssh -p "${DEV_PORT:-22}" -o StrictHostKeyChecking=yes \
+      "${DEV_USER_BACK}@${DEV_HOST}" \
+      bash -s -- "${BACK_URL}" "${NEXUS_REPO_USER}:${NEXUS_REPO_PASS}" "${VERSION}" <<'REMOTE'
+    set -e
+    URL="$1"
+    CREDS="$2"
+    VER="$3"
+    echo "Downloading: ${URL}"
+    mkdir -p /opt/sausage-store/bin
+    curl --fail -u "${CREDS}" -o "/opt/sausage-store/bin/sausage-store-${VER}.jar" "${URL}"
+    ln -sfn "/opt/sausage-store/bin/sausage-store-${VER}.jar" "/opt/sausage-store/bin/sausage-store.jar"
+    systemctl restart sausage-backend.service
+    systemctl is-active --quiet sausage-backend.service
+    REMOTE
   rules:
     - changes: [backend/**/*]
       when: on_success
@@ -131,8 +134,7 @@ telegram-notification:
       --data "{\"chat_id\": \"${CHAT_ID}\", \"text\": \"Backend built & deployed • ${CI_PROJECT_PATH} • ${CI_COMMIT_SHORT_SHA}\"}"
       "https://api.telegram.org/bot${BOT_TOKEN}/sendMessage"
   rules:
-    - changes:
-        - backend/**/*
+    - changes: [backend/**/*]
       when: on_success
     - if: '$CI_COMMIT_MESSAGE =~ /send notification/'
     - when: never
