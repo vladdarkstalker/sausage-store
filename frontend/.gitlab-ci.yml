@@ -86,20 +86,20 @@ deploy_frontend:
     - set -euo pipefail
     - apk add --no-cache openssh-client curl
     - mkdir -p ~/.ssh && chmod 700 ~/.ssh
-    - test -n "${SSH_PRIVATE_KEY_B64_FRONTEND:-}" || (echo "SSH_PRIVATE_KEY_B64_FRONTEND is empty"; exit 1)
+    - test -n "${SSH_PRIVATE_KEY_B64_FRONTEND:-}" || { echo "SSH_PRIVATE_KEY_B64_FRONTEND is empty"; exit 1; }
     - printf '%s' "$SSH_PRIVATE_KEY_B64_FRONTEND" | base64 -d | tr -d '\r' > ~/.ssh/id_ci
     - chmod 600 ~/.ssh/id_ci
     - eval "$(ssh-agent -s)"
     - ssh-add ~/.ssh/id_ci
     - ssh-keyscan -p "${DEV_PORT:-22}" -H "$DEV_HOST" >> ~/.ssh/known_hosts
   script:
-    - : "${NEXUS_REPO_URL:?CI var NEXUS_REPO_URL is required}"
-    - : "${NEXUS_REPO_FRONTEND_NAME:?CI var NEXUS_REPO_FRONTEND_NAME is required}"
-    - : "${NEXUS_REPO_USER:?CI var NEXUS_REPO_USER is required}"
-    - : "${NEXUS_REPO_PASS:?CI var NEXUS_REPO_PASS is required}"
-    - : "${VERSION:?CI var VERSION is required}"
+    - test -n "${NEXUS_REPO_URL:-}" || { echo "NEXUS_REPO_URL is required"; exit 1; }
+    - test -n "${NEXUS_REPO_FRONTEND_NAME:-}" || { echo "NEXUS_REPO_FRONTEND_NAME is required"; exit 1; }
+    - test -n "${NEXUS_REPO_USER:-}" || { echo "NEXUS_REPO_USER is required"; exit 1; }
+    - test -n "${NEXUS_REPO_PASS:-}" || { echo "NEXUS_REPO_PASS is required"; exit 1; }
+    - test -n "${VERSION:-}" || { echo "VERSION is required"; exit 1; }
     - FRONT_URL="${NEXUS_REPO_URL%/}/repository/${NEXUS_REPO_FRONTEND_NAME}/${VERSION}/frontend-${VERSION}.tar.gz"
-    - echo "DEBUG front artifact URL: ${FRONT_URL}"
+    - echo "DEBUG FRONT_URL=${FRONT_URL}"
     - >
       ssh -p "${DEV_PORT:-22}" -o StrictHostKeyChecking=yes
       "${DEV_USER_FRONT}@${DEV_HOST}" "
