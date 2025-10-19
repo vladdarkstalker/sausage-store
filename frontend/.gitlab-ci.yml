@@ -13,6 +13,9 @@ stages:
   - deploy_frontend
   - notify_frontend
 
+sast:
+  stage: test_backend
+
 build_frontend:
   stage: build_frontend
   image: node:16-bullseye
