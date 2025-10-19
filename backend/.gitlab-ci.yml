@@ -12,13 +12,10 @@ include:
 
 stages:
   - build_backend
-  - test_backend
+  - test
   - release_backend
   - deploy_backend
   - notify_backend
-
-sast:
-  stage: test_backend
 
 build_backend:
   stage: build_backend
@@ -41,7 +38,7 @@ build_backend:
     - when: never
 
 sonarqube-sast:
-  stage: test_backend
+  stage: test
   image: maven:3.9-eclipse-temurin-17
   needs: [build_backend]
   script:
