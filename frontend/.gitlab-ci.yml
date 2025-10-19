@@ -85,9 +85,12 @@ deploy_frontend:
   before_script:
     - set -euo pipefail
     - apk add --no-cache openssh-client curl
-    - eval "$(ssh-agent -s)"
     - mkdir -p ~/.ssh && chmod 700 ~/.ssh
-    - install -m 600 "$SSH_PRIVATE_KEY_FILE_FRONTEND" ~/.ssh/id_ci
+    - cp "$SSH_PRIVATE_KEY_FILE_FRONTEND" ~/.ssh/id_ci
+    - sed -i 's/\r$//' ~/.ssh/id_ci
+    - chmod 600 ~/.ssh/id_ci
+    - ssh-keygen -l -f ~/.ssh/id_ci >/dev/null
+    - eval "$(ssh-agent -s)"
     - ssh-add ~/.ssh/id_ci
     - ssh-keyscan -H "$DEV_HOST" >> ~/.ssh/known_hosts
   script: >
