@@ -63,7 +63,7 @@ sonarqube-sast:
 release_backend:
   stage: release_backend
   image: maven:3.9-eclipse-temurin-17
-  needs: [test_backend]
+  needs: [sonarqube-sast]
   script:
     - |
       set -euo pipefail
