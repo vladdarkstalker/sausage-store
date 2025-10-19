@@ -87,10 +87,13 @@ deploy_backend:
   before_script:
     - set -euo pipefail
     - apk add --no-cache openssh-client ca-certificates curl
-    - eval "$(ssh-agent -s)"
-    - install -m 600 "$SSH_PRIVATE_KEY_FILE_BACKEND" ~/.ssh/id_ci
-    - ssh-add ~/.ssh/id_ci
     - mkdir -p ~/.ssh && chmod 700 ~/.ssh
+    - cp "$SSH_PRIVATE_KEY_FILE_BACKEND" ~/.ssh/id_ci
+    - sed -i 's/\r$//' ~/.ssh/id_ci
+    - chmod 600 ~/.ssh/id_ci
+    - ssh-keygen -l -f ~/.ssh/id_ci >/dev/null
+    - eval "$(ssh-agent -s)"
+    - ssh-add ~/.ssh/id_ci
     - ssh-keyscan -p "${DEV_PORT:-22}" -H "$DEV_HOST" >> ~/.ssh/known_hosts
   script: >
     ssh ${DEV_USER_BACK}@${DEV_HOST} "
