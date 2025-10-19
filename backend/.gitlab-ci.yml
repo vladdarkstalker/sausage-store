@@ -101,7 +101,7 @@ deploy_backend:
     test -n "${NEXUS_REPO_USER:-}"         || { echo "NEXUS_REPO_USER is required"; exit 1; }
     test -n "${NEXUS_REPO_PASS:-}"         || { echo "NEXUS_REPO_PASS is required"; exit 1; }
     test -n "${VERSION:-}"                  || { echo "VERSION is required"; exit 1; }
-    BACK_URL="${NEXUS_REPO_URL%/}/repository/${NEXUS_REPO_BACKEND_NAME}/com/yandex/practicum/devops/backend-app/${VERSION}/backend-app-${VERSION}.jar"
+    BACK_URL="${NEXUS_REPO_URL%/}/repository/${NEXUS_REPO_BACKEND_NAME}/com/yandex/practicum/devops/sausage-store/${VERSION}/sausage-store-${VERSION}.jar"
     echo "DEBUG BACK_URL=${BACK_URL}"
     ssh -p "${DEV_PORT:-22}" -o StrictHostKeyChecking=yes \
       "${DEV_USER_BACK}@${DEV_HOST}" \
