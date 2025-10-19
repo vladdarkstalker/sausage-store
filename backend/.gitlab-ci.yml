@@ -17,6 +17,9 @@ stages:
   - deploy_backend
   - notify_backend
 
+sast:
+  stage: test_backend
+
 build_backend:
   stage: build_backend
   image: maven:3.9-eclipse-temurin-17
