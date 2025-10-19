@@ -17,7 +17,7 @@ stages:
   - notify_frontend
 
 sast:
-  stage: test_backend
+  stage: test_frontend
 
 build_frontend:
   stage: build_frontend
