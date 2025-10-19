@@ -98,24 +98,26 @@ deploy_frontend:
     - test -n "${NEXUS_REPO_USER:-}" || { echo "NEXUS_REPO_USER is required"; exit 1; }
     - test -n "${NEXUS_REPO_PASS:-}" || { echo "NEXUS_REPO_PASS is required"; exit 1; }
     - test -n "${VERSION:-}" || { echo "VERSION is required"; exit 1; }
-
-    - FRONT_URL="${NEXUS_REPO_URL%/}/repository/${NEXUS_REPO_FRONTEND_NAME}/${VERSION}/frontend-${VERSION}.tar.gz"
-    - echo "DEBUG FRONT_URL=${FRONT_URL}"
-    - >
-      ssh -p "${DEV_PORT:-22}" -o StrictHostKeyChecking=yes
-      "${DEV_USER_FRONT}@${DEV_HOST}"
-      bash -s -- "${FRONT_URL}" "${NEXUS_REPO_USER}:${NEXUS_REPO_PASS}" <<'REMOTE'
+    - |
+      FRONT_URL="${NEXUS_REPO_URL%/}/repository/${NEXUS_REPO_FRONTEND_NAME}/${VERSION}/frontend-${VERSION}.tar.gz"
+      echo "DEBUG FRONT_URL=${FRONT_URL}"
+    - |
+      ssh -p "${DEV_PORT:-22}" -o StrictHostKeyChecking=yes \
+        "${DEV_USER_FRONT}@${DEV_HOST}" \
+        bash -s -- "${FRONT_URL}" "${NEXUS_REPO_USER}:${NEXUS_REPO_PASS}" "${VERSION}" <<'REMOTE'
       set -e
       URL="$1"
       CREDS="$2"
+      VER="$3"
       echo "Downloading: ${URL}"
-      mkdir -p "/var/www-data/releases/${VERSION}"
-      curl --fail -u "${CREDS}" -o "/var/www-data/releases/${VERSION}/frontend.tar.gz" "${URL}"
-      rm -rf "/var/www-data/releases/${VERSION}/dist"
-      tar xzf "/var/www-data/releases/${VERSION}/frontend.tar.gz" -C "/var/www-data/releases/${VERSION}"
-      rm -f  "/var/www-data/releases/${VERSION}/frontend.tar.gz"
-      ln -sfn "/var/www-data/releases/${VERSION}/dist" "/var/www-data/dist/frontend"
-      find /var/www-data/releases -mindepth 1 -maxdepth 1 -type d -printf '%T@ %p\n' | sort -nr | tail -n +6 | cut -d' ' -f2- | xargs -r rm -rf
+      mkdir -p "/var/www-data/releases/${VER}"
+      curl --fail -u "${CREDS}" -o "/var/www-data/releases/${VER}/frontend.tar.gz" "${URL}"
+      rm -rf "/var/www-data/releases/${VER}/dist"
+      tar xzf "/var/www-data/releases/${VER}/frontend.tar.gz" -C "/var/www-data/releases/${VER}"
+      rm -f  "/var/www-data/releases/${VER}/frontend.tar.gz"
+      ln -sfn "/var/www-data/releases/${VER}/dist" "/var/www-data/dist/frontend"
+      find /var/www-data/releases -mindepth 1 -maxdepth 1 -type d -printf '%T@ %p\n' \
+        | sort -nr | tail -n +6 | cut -d' ' -f2- | xargs -r rm -rf
   rules:
     - changes: [frontend/**/*]
       when: on_success
