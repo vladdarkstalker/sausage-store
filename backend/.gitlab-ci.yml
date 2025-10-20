@@ -107,8 +107,8 @@ deploy_backend:
         mkdir -p /opt/sausage-store/bin
         curl --fail -u "${CREDS}" -o "/opt/sausage-store/bin/sausage-store-${VER}.jar" "${URL}"
         ln -sfn "/opt/sausage-store/bin/sausage-store-${VER}.jar" "/opt/sausage-store/bin/sausage-store.jar"
-        /usr/bin/systemctl restart sausage-backend.service
-        /usr/bin/systemctl is-active --quiet sausage-backend.service
+        sudo /usr/bin/systemctl restart sausage-backend.service
+        sudo /usr/bin/systemctl is-active --quiet sausage-backend.service
   rules:
     - changes: [backend/**/*]
       when: on_success
