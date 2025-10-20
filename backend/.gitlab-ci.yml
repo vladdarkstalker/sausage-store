@@ -93,7 +93,6 @@ deploy_backend:
     - ssh-add ~/.ssh/id_ci
     - ssh-keyscan -p "${DEV_PORT:-22}" -H "$DEV_HOST" >> ~/.ssh/known_hosts
   script: |
-    - whoami
     - id
     - ps aux
     set -e
