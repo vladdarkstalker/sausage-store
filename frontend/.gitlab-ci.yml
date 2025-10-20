@@ -23,9 +23,6 @@ build_frontend:
   stage: build_frontend
   image: node:16-bullseye
   script:
-    - whoami
-    - id
-    - ps aux
     - set -euo pipefail
     - cd frontend
     - if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
