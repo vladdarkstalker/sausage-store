@@ -92,23 +92,14 @@ deploy_backend:
     - eval "$(ssh-agent -s)"
     - ssh-add ~/.ssh/id_ci
     - ssh-keyscan -p "${DEV_PORT:-22}" -H "$DEV_HOST" >> ~/.ssh/known_hosts
-  script: |
-    set -e
-    BACK_URL="${NEXUS_REPO_URL%/}/repository/${NEXUS_REPO_BACKEND_NAME}/com/yandex/practicum/devops/sausage-store/${VERSION}/sausage-store-${VERSION}.jar"
-    echo "DEBUG BACK_URL=${BACK_URL}"
-    ssh -p "${DEV_PORT:-22}" -o StrictHostKeyChecking=yes \
-      "${DEV_USER_BACK}@${DEV_HOST}" \
-      bash -s -- "${BACK_URL}" "${NEXUS_REPO_USER}:${NEXUS_REPO_PASS}" "${VERSION}" <<'REMOTE'
-        set -e
-        URL="$1"
-        CREDS="$2"
-        VER="$3"
-        echo "Downloading: ${URL}"
-        mkdir -p /opt/sausage-store/bin
-        curl --fail -u "${CREDS}" -o "/opt/sausage-store/bin/sausage-store-${VER}.jar" "${URL}"
-        ln -sfn "/opt/sausage-store/bin/sausage-store-${VER}.jar" "/opt/sausage-store/bin/sausage-store.jar"
-        sudo /usr/bin/systemctl restart sausage-backend.service
-        sudo /usr/bin/systemctl is-active --quiet sausage-backend.service
+  script:
+    - BACK_URL="${NEXUS_REPO_URL%/}/repository/${NEXUS_REPO_BACKEND_NAME}/com/yandex/practicum/devops/sausage-store/${VERSION}/sausage-store-${VERSION}.jar"
+    - echo "DEBUG BACK_URL=${BACK_URL}"
+    - curl --fail -u "${NEXUS_REPO_USER}:${NEXUS_REPO_PASS}" -o sausage-store.jar "${BACK_URL}"
+    - ssh -p "${DEV_PORT:-22}" "${DEV_USER_BACK}@${DEV_HOST}" "mkdir -p /opt/sausage-store/bin"
+    - scp -P "${DEV_PORT:-22}" sausage-store.jar "${DEV_USER_BACK}@${DEV_HOST}:/opt/sausage-store/bin/sausage-store-${VERSION}.jar"
+    - ssh -p "${DEV_PORT:-22}" "${DEV_USER_BACK}@${DEV_HOST}" "ln -sfn /opt/sausage-store/bin/sausage-store-${VERSION}.jar /opt/sausage-store/bin/sausage-store.jar"
+    - ssh -p "${DEV_PORT:-22}" "${DEV_USER_BACK}@${DEV_HOST}" "sudo /usr/bin/systemctl restart sausage-backend.service && sudo /usr/bin/systemctl is-active --quiet sausage-backend.service"
   rules:
     - changes: [backend/**/*]
       when: on_success
