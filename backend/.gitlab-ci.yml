@@ -122,3 +122,4 @@ telegram-notification:
     - if: '$CI_COMMIT_MESSAGE =~ /send notification/'
     - when: never
     
+    
