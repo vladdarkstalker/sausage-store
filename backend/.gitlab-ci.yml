@@ -15,6 +15,7 @@ stages:
   - test
   - release_backend
   - deploy_backend
+  - rollback_backend
   - notify_backend
 
 build_backend:
@@ -83,76 +84,63 @@ deploy_backend:
   image: alpine:3.20
   needs: [release_backend]
   environment:
-    name: production
-    url: "https://api.your.backend"
+    name: dev-backend
+    url: "http://std-ext-023-27.praktikum-services.tech/api"
+    on_stop: rollback_backend
   before_script:
     - set -euo pipefail
-    - apk add --no-cache openssh-client curl jq
+    - apk add --no-cache openssh-client curl
     - mkdir -p ~/.ssh && chmod 700 ~/.ssh
-    - test -n "${SSH_PRIVATE_KEY_B64_BACKEND:-}" || { echo "SSH_PRIVATE_KEY_B64_BACKEND is empty"; exit 1; }
-    - printf '%s' "$SSH_PRIVATE_KEY_B64_BACKEND" | base64 -d > ~/.ssh/id_ci
+    - printf '%s' "$SSH_PRIVATE_KEY_B64_BACKEND" | base64 -d | tr -d '\r' > ~/.ssh/id_ci
     - chmod 600 ~/.ssh/id_ci
     - eval "$(ssh-agent -s)"
     - ssh-add ~/.ssh/id_ci
-    - ssh-keyscan -p "${DEV_PORT:-22}" -H "${DEV_HOST}" >> ~/.ssh/known_hosts
+    - ssh-keyscan -p "${DEV_PORT:-22}" -H "$DEV_HOST" >> ~/.ssh/known_hosts
   script:
-    - |
-      BACK_URL="${NEXUS_REPO_URL%/}/repository/${NEXUS_REPO_BACKEND_NAME}/com/yandex/practicum/devops/sausage-store/${VERSION}/sausage-store-${VERSION}.jar"
-      echo "DEBUG BACK_URL=${BACK_URL}"
-      curl --fail -u "${NEXUS_REPO_USER}:${NEXUS_REPO_PASS}" -o "sausage-store-${VERSION}.jar" "${BACK_URL}"
-      scp -P "${DEV_PORT:-22}" "sausage-store-${VERSION}.jar" "${DEV_USER_BACK}@${DEV_HOST}:/tmp/sausage-store-${VERSION}.jar"
-    - |
-      ssh -p "${DEV_PORT:-22}" "${DEV_USER_BACK}@${DEV_HOST}" bash -s -- "${VERSION}" <<'REMOTE'
-      set -euo pipefail
-      VER="$1"
-      BIN_DIR="/opt/sausage-store/bin"
-      RELEASER_DIR="/opt/sausage-store/releases"
-      ARCHIVE="/tmp/sausage-store-${VER}.jar"
-      mkdir -p "${RELEASER_DIR}/${VER}"
-      mv "${ARCHIVE}" "${RELEASER_DIR}/${VER}/sausage-store-${VER}.jar"
-      ln -sfn "${RELEASER_DIR}/${VER}/sausage-store-${VER}.jar" "${BIN_DIR}/sausage-store.jar"
-      echo "${VER}" > "${RELEASER_DIR}/current_version"
-      ls -1t "${RELEASER_DIR}" | sed '/^current_version$/d' | head -n 10 > "${RELEASER_DIR}/.releases_last10"
-      sudo systemctl restart sausage-backend.service
-      HEALTH_URL="http://127.0.0.1:8080/actuator/health"
-      ATTEMPTS=4
-      SLEEP_SECS=3
-      ok=0
-      for i in $(seq 1 ${ATTEMPTS}); do
-        if curl -fsS --max-time 5 "${HEALTH_URL}" | grep -q '"UP"\|"UP"'; then
-          ok=1; break
-        fi
-        sleep "${SLEEP_SECS}"
-      done
-      if [ "${ok}" -eq 1 ]; then
-        echo "Healthcheck OK for ${VER}"
-        exit 0
-      fi
-      echo "Healthcheck FAILED for ${VER}" >&2
-      PREV="$(ls -1t ${RELEASER_DIR} | sed '/^current_version$/d' | sed -n '2p' || true)"
-      if [ -n "${PREV}" ]; then
-        echo "Attempting rollback to ${PREV}"
-        ln -sfn "${RELEASER_DIR}/${PREV}/sausage-store-${PREV}.jar" "${BIN_DIR}/sausage-store.jar"
-        sudo systemctl restart sausage-backend.service || true
-        sleep 2
-        if curl -fsS --max-time 5 "${HEALTH_URL}" | grep -q '"UP"\|"UP"'; then
-          echo "Rollback to ${PREV} successful"
-          exit 2
-        else
-          echo "Rollback to ${PREV} failed too" >&2
-          exit 3
-        fi
-      else
-        echo "No previous release found to rollback to" >&2
-        exit 4
-      fi
-      REMOTE
+    - BACK_URL="${NEXUS_REPO_URL%/}/repository/${NEXUS_REPO_BACKEND_NAME}/com/yandex/practicum/devops/sausage-store/${VERSION}/sausage-store-${VERSION}.jar"
+    - curl --fail -u "${NEXUS_REPO_USER}:${NEXUS_REPO_PASS}" -o sausage-store.jar "${BACK_URL}"
+    - scp -P "${DEV_PORT:-22}" sausage-store.jar "${DEV_USER_BACK}@${DEV_HOST}:/opt/sausage-store/bin/sausage-store-${VERSION}.jar"
+    - ssh -p "${DEV_PORT:-22}" "${DEV_USER_BACK}@${DEV_HOST}" "ln -sfn /opt/sausage-store/bin/sausage-store-${VERSION}.jar /opt/sausage-store/bin/sausage-store.jar"
+    - ssh -p "${DEV_PORT:-22}" "${DEV_USER_BACK}@${DEV_HOST}" "sudo systemctl restart sausage-backend.service && sudo systemctl is-active --quiet sausage-backend.service"
   after_script:
-    - rm -f "sausage-store-${VERSION}.jar" || true
+    - |
+      if [ "$CI_JOB_STATUS" != "success" ]; then
+        curl --request POST \
+          --form token=${CI_JOB_TOKEN} \
+          --form ref=${CI_COMMIT_REF_NAME} \
+          --form "variables[FORCE_ROLLBACK_BACKEND]=true" \
+          "https://gitlab.com/api/v4/projects/${CI_PROJECT_ID}/trigger/pipeline"
+      fi
   rules:
     - changes: [backend/**/*]
       when: on_success
     - when: never
+
+rollback_backend:
+  stage: deploy_backend
+  image: alpine:3.20
+  environment:
+    name: dev-backend
+    action: stop
+  script:
+    - apk add --no-cache openssh-client
+    - mkdir -p ~/.ssh && chmod 700 ~/.ssh
+    - printf '%s' "$SSH_PRIVATE_KEY_B64_BACKEND" | base64 -d | tr -d '\r' > ~/.ssh/id_ci
+    - chmod 600 ~/.ssh/id_ci
+    - eval "$(ssh-agent -s)"
+    - ssh-add ~/.ssh/id_ci
+    - ssh-keyscan -p "${DEV_PORT:-22}" -H "$DEV_HOST" >> ~/.ssh/known_hosts
+    - |
+      ssh -p "${DEV_PORT:-22}" "${DEV_USER_BACK}@${DEV_HOST}" <<'REMOTE'
+      set -e
+      FILES=( $(ls -1t /opt/sausage-store/bin/sausage-store-*.jar | head -n 2) )
+      if [ "${#FILES[@]}" -lt 2 ]; then exit 1; fi
+      PREV="${FILES[1]}"
+      ln -sfn "${PREV}" /opt/sausage-store/bin/sausage-store.jar
+      sudo systemctl restart sausage-backend.service
+      REMOTE
+  when: manual
+  allow_failure: false
 
 telegram-notification:
   stage: notify_backend
