@@ -155,14 +155,16 @@ telegram-notification:
   stage: notify_frontend
   image: alpine:3.20
   needs: [deploy_frontend]
+  before_script:
+    - apk add --no-cache curl
   script:
     - >
       curl -sS -X POST -H "Content-Type: application/json"
       --data "{\"chat_id\": \"${CHAT_ID}\", \"text\": \"Frontend built & deployed • ${CI_PROJECT_PATH} • ${CI_COMMIT_SHORT_SHA}\"}"
       "https://api.telegram.org/bot${BOT_TOKEN}/sendMessage"
   rules:
-    - changes: [frontend/**/*]
+    - changes:
+        - frontend/**/*
       when: on_success
     - if: '$CI_COMMIT_MESSAGE =~ /send notification/'
     - when: never
-    
