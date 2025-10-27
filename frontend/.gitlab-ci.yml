@@ -14,6 +14,7 @@ stages:
   - test_frontend
   - release_frontend
   - deploy_frontend
+  - rollback_frontend
   - notify_frontend
 
 sast:
@@ -83,77 +84,72 @@ deploy_frontend:
   image: alpine:3.20
   needs: [release_frontend]
   environment:
-    name: production
-    url: "https://your.frontend.url"
+    name: dev-frontend
+    url: "http://std-ext-023-27.praktikum-services.tech/#"
+    on_stop: rollback_frontend
   before_script:
     - set -euo pipefail
-    - apk add --no-cache openssh-client curl jq
+    - apk add --no-cache openssh-client curl
     - mkdir -p ~/.ssh && chmod 700 ~/.ssh
-    - test -n "${SSH_PRIVATE_KEY_B64_FRONTEND:-}" || { echo "SSH_PRIVATE_KEY_B64_FRONTEND is empty"; exit 1; }
     - printf '%s' "$SSH_PRIVATE_KEY_B64_FRONTEND" | base64 -d | tr -d '\r' > ~/.ssh/id_ci
     - chmod 600 ~/.ssh/id_ci
     - eval "$(ssh-agent -s)"
     - ssh-add ~/.ssh/id_ci
-    - ssh-keyscan -p "${DEV_PORT:-22}" -H "${DEV_HOST}" >> ~/.ssh/known_hosts
+    - ssh-keyscan -p "${DEV_PORT:-22}" -H "$DEV_HOST" >> ~/.ssh/known_hosts
   script:
+    - FRONT_URL="${NEXUS_REPO_URL%/}/repository/${NEXUS_REPO_FRONTEND_NAME}/${VERSION}/frontend-${VERSION}.tar.gz"
     - |
-      FRONT_URL="${NEXUS_REPO_URL%/}/repository/${NEXUS_REPO_FRONTEND_NAME}/${VERSION}/frontend-${VERSION}.tar.gz"
-      echo "DEBUG FRONT_URL=${FRONT_URL}"
-      curl --fail -u "${NEXUS_REPO_USER}:${NEXUS_REPO_PASS}" -o "frontend-${VERSION}.tar.gz" "${FRONT_URL}"
-      scp -P "${DEV_PORT:-22}" "frontend-${VERSION}.tar.gz" "${DEV_USER_FRONT}@${DEV_HOST}:/tmp/frontend-${VERSION}.tar.gz"
-    - |
-      ssh -p "${DEV_PORT:-22}" "${DEV_USER_FRONT}@${DEV_HOST}" bash -s -- "${VERSION}" <<'REMOTE'
-      set -euo pipefail
-      VER="$1"
-      RELS_DIR="/var/www-data/releases"
-      CURRENT_LINK="/var/www-data/dist/frontend"
-      ARCHIVE="/tmp/frontend-${VER}.tar.gz"
-      mkdir -p "${RELS_DIR}/${VER}"
-      mv "${ARCHIVE}" "${RELS_DIR}/${VER}/frontend.tar.gz"
-      tar xzf "${RELS_DIR}/${VER}/frontend.tar.gz" -C "${RELS_DIR}/${VER}"
-      rm -f "${RELS_DIR}/${VER}/frontend.tar.gz"
-      echo "Switch to ${VER}..."
-      sudo ln -sfn "/var/www-data/releases/${VER}/dist/frontend" "/var/www-data/dist/frontend"
-      echo "${VER}" > "${RELS_DIR}/current_version"
-      ls -1t "${RELS_DIR}" | sed '/^current_version$/d' | head -n 10 > "${RELS_DIR}/.releases_last10"
-      HEALTH_URL="http://127.0.0.1/index.html"
-      ATTEMPTS=3
-      SLEEP_SECS=2
-      ok=0
-      for i in $(seq 1 ${ATTEMPTS}); do
-        if curl -fsS --max-time 5 "${HEALTH_URL}" >/dev/null; then
-          ok=1; break
-        fi
-        sleep "${SLEEP_SECS}"
-      done
-      if [ "${ok}" -eq 1 ]; then
-        echo "Healthcheck OK for ${VER}"
-        exit 0
-      fi
-      echo "Healthcheck FAILED for ${VER}" >&2
-      PREV="$(ls -1t ${RELS_DIR} | sed '/^current_version$/d' | sed -n '2p' || true)"
-      if [ -n "${PREV}" ]; then
-        echo "Attempting rollback: ${PREV}"
-        sudo ln -sfn "${RELS_DIR}/${PREV}/dist/frontend" "${CURRENT_LINK}"
-        echo "${PREV}" > "${RELS_DIR}/current_version"
-        if curl -fsS --max-time 5 "${HEALTH_URL}" >/dev/null; then
-          echo "Rollback to ${PREV} successful"
-          exit 2
-        else
-          echo "Rollback to ${PREV} failed too" >&2
-          exit 3
-        fi
-      else
-        echo "No previous release found to rollback to" >&2
-        exit 4
-      fi
+      ssh -p "${DEV_PORT:-22}" "${DEV_USER_FRONT}@${DEV_HOST}" bash -s -- "${FRONT_URL}" "${NEXUS_REPO_USER}:${NEXUS_REPO_PASS}" "${VERSION}" <<'REMOTE'
+      set -e
+      URL="$1"
+      CREDS="$2"
+      VER="$3"
+      mkdir -p "/var/www-data/releases/${VER}"
+      curl --fail -u "${CREDS}" -o "/var/www-data/releases/${VER}/frontend.tar.gz" "${URL}"
+      tar xzf "/var/www-data/releases/${VER}/frontend.tar.gz" -C "/var/www-data/releases/${VER}"
+      rm -f "/var/www-data/releases/${VER}/frontend.tar.gz"
+      ln -sfn "/var/www-data/releases/${VER}/dist/frontend" "/var/www-data/dist/frontend"
+      find /var/www-data/releases -mindepth 1 -maxdepth 1 -type d -printf '%T@ %p\n' \
+        | sort -nr | tail -n +6 | cut -d' ' -f2- | xargs -r rm -rf
       REMOTE
   after_script:
-    - rm -f "frontend-${VERSION}.tar.gz" || true
+    - |
+      if [ "$CI_JOB_STATUS" != "success" ]; then
+        curl --request POST \
+          --form token=${CI_JOB_TOKEN} \
+          --form ref=${CI_COMMIT_REF_NAME} \
+          --form "variables[FORCE_ROLLBACK_FRONTEND]=true" \
+          "https://gitlab.com/api/v4/projects/${CI_PROJECT_ID}/trigger/pipeline"
+      fi
   rules:
     - changes: [frontend/**/*]
       when: on_success
     - when: never
+
+rollback_frontend:
+  stage: deploy_frontend
+  image: alpine:3.20
+  environment:
+    name: dev-frontend
+    action: stop
+  script:
+    - apk add --no-cache openssh-client
+    - mkdir -p ~/.ssh && chmod 700 ~/.ssh
+    - printf '%s' "$SSH_PRIVATE_KEY_B64_FRONTEND" | base64 -d | tr -d '\r' > ~/.ssh/id_ci
+    - chmod 600 ~/.ssh/id_ci
+    - eval "$(ssh-agent -s)"
+    - ssh-add ~/.ssh/id_ci
+    - ssh-keyscan -p "${DEV_PORT:-22}" -H "$DEV_HOST" >> ~/.ssh/known_hosts
+    - |
+      ssh -p "${DEV_PORT:-22}" "${DEV_USER_FRONT}@${DEV_HOST}" <<'REMOTE'
+      set -e
+      RELEASES=( $(ls -1dt /var/www-data/releases/*/ | head -n 2) )
+      if [ "${#RELEASES[@]}" -lt 2 ]; then exit 1; fi
+      PREV="${RELEASES[1]}"
+      ln -sfn "${PREV}/dist/frontend" "/var/www-data/dist/frontend"
+      REMOTE
+  when: manual
+  allow_failure: false
 
 telegram-notification:
   stage: notify_frontend
