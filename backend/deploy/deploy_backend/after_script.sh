@@ -1,3 +1,5 @@
+#!/bin/bash
+
 if [ "$CI_JOB_STATUS" != "success" ]; then
 curl --request POST \
     --form token=${CI_JOB_TOKEN} \
