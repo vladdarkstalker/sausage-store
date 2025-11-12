@@ -22,7 +22,7 @@ build_backend:
   stage: build_backend
   image: maven:3.9-eclipse-temurin-17
   script:
-    - bash /deploy/build_backend/script.sh
+    - bash /cicd-scripts/build_backend/script.sh
   artifacts:
     paths:
       - backend/target/*.jar
@@ -37,7 +37,7 @@ sonarqube-sast:
   image: maven:3.9-eclipse-temurin-17
   needs: [build_backend]
   script:
-    - bash /deploy/sonarqube-sast/script.sh
+    - bash /cicd-scripts/sonarqube-sast/script.sh
   rules:
     - changes: [backend/**/*]
       when: on_success
@@ -48,7 +48,7 @@ release_backend:
   image: maven:3.9-eclipse-temurin-17
   needs: [sonarqube-sast]
   script:
-    - bash /deploy/release_backend/script.sh
+    - bash /cicd-scripts/release_backend/script.sh
   rules:
     - changes: [backend/**/*]
       when: on_success
@@ -63,11 +63,11 @@ deploy_backend:
     url: "http://std-ext-023-27.praktikum-services.tech/api"
     on_stop: rollback_backend
   before_script:
-    - bash /deploy/deploy_backend/before_script.sh
+    - bash /cicd-scripts/deploy_backend/before_script.sh
   script:
-    - bash /deploy/deploy_backend/script.sh
+    - bash /cicd-scripts/deploy_backend/script.sh
   after_script:
-    - bash /deploy/deploy_backend/after_script.sh
+    - bash /cicd-scripts/deploy_backend/after_script.sh
   rules:
     - changes: [backend/**/*]
       when: on_success
@@ -80,7 +80,7 @@ rollback_backend:
     name: dev-backend
     action: stop
   script:
-    - bash /deploy/rollback_backend/script.sh
+    - bash /cicd-scripts/rollback_backend/script.sh
   when: manual
   allow_failure: false
 
