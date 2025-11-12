@@ -63,6 +63,7 @@ deploy_backend:
     url: "http://std-ext-023-27.praktikum-services.tech/api"
     on_stop: rollback_backend
   before_script:
+    - apk add --no-cache bash
     - bash backend/cicd-scripts/deploy_backend/before_script.sh
   script:
     - bash backend/cicd-scripts/deploy_backend/script.sh
