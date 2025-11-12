@@ -1,3 +1,5 @@
+#!/bin/bash
+
 set -euo pipefail
 apk add --no-cache openssh-client curl
 mkdir -p ~/.ssh && chmod 700 ~/.ssh
