@@ -66,6 +66,7 @@ deploy_backend:
     - apk add --no-cache bash
     - bash backend/cicd-scripts/deploy_backend/before_script.sh
   script:
+    - apk add --no-cache openssh-client
     - bash backend/cicd-scripts/deploy_backend/script.sh
   after_script:
     - bash backend/cicd-scripts/deploy_backend/after_script.sh
