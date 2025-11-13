@@ -72,6 +72,7 @@ deploy_frontend:
     - apk add --no-cache bash
     - bash frontend/cicd-scripts/deploy_frontend/before_script.sh
   script:
+    - apk add --no-cache openssh
     - bash frontend/cicd-scripts/deploy_frontend/script.sh
   after_script:
     - bash frontend/cicd-scripts/deploy_frontend/after_script.sh
