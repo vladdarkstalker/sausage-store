@@ -1,5 +1,26 @@
 #!/bin/bash
 
+echo "===== DEBUG: who am I ====="
+whoami
+hostname
+
+echo "===== DEBUG: what ssh key exists ====="
+ls -l ~/.ssh
+
+echo "===== DEBUG: show private key fingerprint ====="
+ssh-keygen -lf ~/.ssh/id_ci || echo "private key unreadable"
+
+echo "===== DEBUG: public key derived from private ====="
+ssh-keygen -y -f ~/.ssh/id_ci || echo "cannot derive pubkey"
+
+echo "===== DEBUG: test raw ssh connection (no command) ====="
+ssh -vvv -i ~/.ssh/id_ci -o IdentitiesOnly=yes \
+    -p "${DEV_PORT:-22}" \
+    "${DEV_USER_FRONT}@${DEV_HOST}" \
+    "echo 'SSH_CONNECTED_SUCCESSFULLY'" || echo "SSH_DIRECT_FAILED"
+
+echo "===== END DEBUG ====="
+
 FRONT_URL="${NEXUS_REPO_URL%/}/repository/${NEXUS_REPO_FRONTEND_NAME}/${VERSION}/frontend-${VERSION}.tar.gz"
 ssh -p "${DEV_PORT:-22}" "${DEV_USER_FRONT}@${DEV_HOST}" bash -s -- "${FRONT_URL}" "${NEXUS_REPO_USER}:${NEXUS_REPO_PASS}" "${VERSION}" <<'REMOTE'
       set -e
