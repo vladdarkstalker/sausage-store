@@ -1,5 +1,8 @@
 #!/bin/bash
 
+echo "🔐 Проверяем SSH доступ до ${DEV_USER_FRONT}@${DEV_HOST}:${DEV_PORT:-22}..."
+ssh -o StrictHostKeyChecking=no -p "${DEV_PORT:-22}" "${DEV_USER_FRONT}@${DEV_HOST}" "echo '✅ SSH доступен'"
+
 FRONT_URL="${NEXUS_REPO_URL%/}/repository/${NEXUS_REPO_FRONTEND_NAME}/${VERSION}/frontend-${VERSION}.tar.gz"
 ssh -p "${DEV_PORT:-22}" "${DEV_USER_FRONT}@${DEV_HOST}" bash -s -- "${FRONT_URL}" "${NEXUS_REPO_USER}:${NEXUS_REPO_PASS}" "${VERSION}" <<'REMOTE'
       set -e
