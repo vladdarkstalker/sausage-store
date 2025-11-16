@@ -3,14 +3,6 @@ set -euo pipefail
 
 FRONT_URL="${NEXUS_REPO_URL%/}/repository/${NEXUS_REPO_FRONTEND_NAME}/${VERSION}/frontend-${VERSION}.tar.gz"
 
-# отладка (можно потом убрать)
-echo "=== FRONT DEBUG: try ssh with key ==="
-ssh -i ~/.ssh/id_ci -o IdentitiesOnly=yes \
-    -p "${DEV_PORT:-22}" \
-    "${DEV_USER_FRONT}@${DEV_HOST}" \
-    "echo FRONT_SSH_OK" || echo "FRONT_SSH_FAILED"
-
-# боевой деплой
 ssh -i ~/.ssh/id_ci -o IdentitiesOnly=yes \
     -p "${DEV_PORT:-22}" \
     "${DEV_USER_FRONT}@${DEV_HOST}" \
