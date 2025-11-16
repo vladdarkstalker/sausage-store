@@ -22,15 +22,10 @@ build_backend:
   stage: build_backend
   image: maven:3.9-eclipse-temurin-17
   script:
-    - set -euo pipefail
-    - cd backend
-    - mvn -B -Dmaven.repo.local="${MAVEN_REPO_PATH}" -DskipTests clean package
-    - JAR_PATH="$(ls -1 target/*.jar | head -n1)"
-    - 'echo "Jar: ${JAR_PATH}"'
-    - test -f "${JAR_PATH}"
+    - bash backend/cicd-scripts/build_backend/script.sh
   artifacts:
     paths:
-      - backend/target/*.jar
+      - bash backend/target/*.jar
     expire_in: 1 week
   rules:
     - changes: [backend/**/*]
@@ -42,16 +37,7 @@ sonarqube-sast:
   image: maven:3.9-eclipse-temurin-17
   needs: [build_backend]
   script:
-    - set -euo pipefail
-    - cd backend
-    - mvn -B verify
-    - >
-      mvn -B sonar:sonar
-      -Dsonar.qualitygate.wait=true
-      -Dsonar.projectKey="${SONAR_PROJECT_KEY_BACK}"
-      -Dsonar.host.url="${SONARQUBE_URL}"
-      -Dsonar.login="${SONAR_LOGIN_BACK}"
-      -Dsonar.projectName="SausageStore"
+    - bash backend/cicd-scripts/sonarqube-sast/script.sh
   rules:
     - changes: [backend/**/*]
       when: on_success
@@ -61,19 +47,8 @@ release_backend:
   stage: release_backend
   image: maven:3.9-eclipse-temurin-17
   needs: [sonarqube-sast]
-  script: |
-    set -euo pipefail
-    cd backend
-    echo "Release version: ${VERSION}"
-    NEXUS_BASE="${NEXUS_REPO_URL%/}"
-    REPO_URL="${NEXUS_BASE}/repository/${NEXUS_REPO_BACKEND_NAME}"
-    echo "Deploying to: ${REPO_URL}"
-    mvn -B versions:set -DnewVersion="${VERSION}" -DgenerateBackupPoms=false
-    mvn -B deploy -DskipTests \
-      -Dmaven.repo.local="${MAVEN_REPO_PATH}" \
-      -s ../.ci/settings.xml \
-      -DaltDeploymentRepository=sausage-store::default::"${REPO_URL}" \
-      -Dproject.scm.disabled=true
+  script:
+    - bash backend/cicd-scripts/release_backend/script.sh
   rules:
     - changes: [backend/**/*]
       when: on_success
@@ -88,29 +63,13 @@ deploy_backend:
     url: "http://std-ext-023-27.praktikum-services.tech/api"
     on_stop: rollback_backend
   before_script:
-    - set -euo pipefail
-    - apk add --no-cache openssh-client curl
-    - mkdir -p ~/.ssh && chmod 700 ~/.ssh
-    - printf '%s' "$SSH_PRIVATE_KEY_B64_BACKEND" | base64 -d | tr -d '\r' > ~/.ssh/id_ci
-    - chmod 600 ~/.ssh/id_ci
-    - eval "$(ssh-agent -s)"
-    - ssh-add ~/.ssh/id_ci
-    - ssh-keyscan -p "${DEV_PORT:-22}" -H "$DEV_HOST" >> ~/.ssh/known_hosts
+    - apk add --no-cache bash
+    - bash backend/cicd-scripts/deploy_backend/before_script.sh
   script:
-    - BACK_URL="${NEXUS_REPO_URL%/}/repository/${NEXUS_REPO_BACKEND_NAME}/com/yandex/practicum/devops/sausage-store/${VERSION}/sausage-store-${VERSION}.jar"
-    - curl --fail -u "${NEXUS_REPO_USER}:${NEXUS_REPO_PASS}" -o sausage-store.jar "${BACK_URL}"
-    - scp -P "${DEV_PORT:-22}" sausage-store.jar "${DEV_USER_BACK}@${DEV_HOST}:/opt/sausage-store/bin/sausage-store-${VERSION}.jar"
-    - ssh -p "${DEV_PORT:-22}" "${DEV_USER_BACK}@${DEV_HOST}" "ln -sfn /opt/sausage-store/bin/sausage-store-${VERSION}.jar /opt/sausage-store/bin/sausage-store.jar"
-    - ssh -p "${DEV_PORT:-22}" "${DEV_USER_BACK}@${DEV_HOST}" "sudo systemctl restart sausage-backend.service && sudo systemctl is-active --quiet sausage-backend.service"
+    - apk add --no-cache openssh-client
+    - bash backend/cicd-scripts/deploy_backend/script.sh
   after_script:
-    - |
-      if [ "$CI_JOB_STATUS" != "success" ]; then
-        curl --request POST \
-          --form token=${CI_JOB_TOKEN} \
-          --form ref=${CI_COMMIT_REF_NAME} \
-          --form "variables[FORCE_ROLLBACK_BACKEND]=true" \
-          "https://gitlab.com/api/v4/projects/${CI_PROJECT_ID}/trigger/pipeline"
-      fi
+    - bash backend/cicd-scripts/deploy_backend/after_script.sh
   rules:
     - changes: [backend/**/*]
       when: on_success
@@ -123,22 +82,7 @@ rollback_backend:
     name: dev-backend
     action: stop
   script:
-    - apk add --no-cache openssh-client
-    - mkdir -p ~/.ssh && chmod 700 ~/.ssh
-    - printf '%s' "$SSH_PRIVATE_KEY_B64_BACKEND" | base64 -d | tr -d '\r' > ~/.ssh/id_ci
-    - chmod 600 ~/.ssh/id_ci
-    - eval "$(ssh-agent -s)"
-    - ssh-add ~/.ssh/id_ci
-    - ssh-keyscan -p "${DEV_PORT:-22}" -H "$DEV_HOST" >> ~/.ssh/known_hosts
-    - |
-      ssh -p "${DEV_PORT:-22}" "${DEV_USER_BACK}@${DEV_HOST}" <<'REMOTE'
-      set -e
-      FILES=( $(ls -1t /opt/sausage-store/bin/sausage-store-*.jar | head -n 2) )
-      if [ "${#FILES[@]}" -lt 2 ]; then exit 1; fi
-      PREV="${FILES[1]}"
-      ln -sfn "${PREV}" /opt/sausage-store/bin/sausage-store.jar
-      sudo systemctl restart sausage-backend.service
-      REMOTE
+    - bash backend/cicd-scripts/rollback_backend/script.sh
   when: manual
   allow_failure: false
 
