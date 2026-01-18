@@ -6,7 +6,7 @@ BACK_URL="${NEXUS_REPO_URL%/}/repository/${NEXUS_REPO_BACKEND_NAME}/com/yandex/p
 curl --fail -u "${NEXUS_REPO_USER}:${NEXUS_REPO_PASS}" -o sausage-store.jar "${BACK_URL}"
 
 scp -i ~/.ssh/id_ci -o IdentitiesOnly=yes \
-    -p "${DEV_PORT:-22}" \
+    -P "${DEV_PORT:-22}" \
     backend/systemd/sausage-backend.service \
     "${DEV_USER_BACK}@${DEV_HOST}:/tmp/sausage-backend.service"
 
