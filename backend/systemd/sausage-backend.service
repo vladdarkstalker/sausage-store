@@ -26,7 +26,7 @@ Environment=SPRING_DATASOURCE_PASSWORD=Testusr1234
 Environment=MONGO_HOST=127.0.0.1
 Environment=MONGO_DATABASE=sausage
 
-Environment=SPRING_DATA_MONGODB_URI="mongodb://${MONGO_HOST}:27018/${MONGO_DATABASE}?tls=true"
+Environment=SPRING_DATA_MONGODB_URI="mongodb://${MONGO_HOST}:27017/${MONGO_DATABASE}?tls=true"
 
 ExecStart=/usr/bin/java -cp /usr/share/java/postgresql.jar:/opt/sausage-store/bin/sausage-store.jar org.springframework.boot.loader.JarLauncher
 SuccessExitStatus=143
