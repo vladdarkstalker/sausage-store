@@ -13,18 +13,18 @@ Environment="LOG_PATH=/var/sausage-store/logs"
 Environment=REPORT_PATH=/var/sausage-store/reports
 Environment=LOG_PATH=/var/sausage-store/logs
 
-Environment=PSQL_HOST=rc1d-fhf719693fjlcish.mdb.yandexcloud.net
-Environment=PSQL_PORT=6432
-Environment=PSQL_DBNAME=std-ext-023-27
-Environment=PSQL_USER=std-ext-023-27
-Environment=PSQL_PASSWORD=Testusr1234
+Environment=PSQL_HOST=$1
+Environment=PSQL_PORT=$2
+Environment=PSQL_DBNAME=$3
+Environment=PSQL_USER=$4
+Environment=PSQL_PASSWORD=$5
 
 Environment=SPRING_DATASOURCE_URL=jdbc:postgresql://${PSQL_HOST}:${PSQL_PORT}/${PSQL_DBNAME}?sslmode=verify-full
 Environment=SPRING_DATASOURCE_USERNAME=${PSQL_USER}
-Environment=SPRING_DATASOURCE_PASSWORD=Testusr1234
+Environment=SPRING_DATASOURCE_PASSWORD=$6
 
 Environment=MONGO_HOST=127.0.0.1
-Environment=MONGO_DATABASE=sausage
+Environment=MONGO_DATABASE=$7
 
 Environment=SPRING_DATA_MONGODB_URI="mongodb://${MONGO_HOST}:27018/${MONGO_DATABASE}?tls=true"
 

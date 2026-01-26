@@ -20,6 +20,11 @@ ssh -i ~/.ssh/id_ci -o IdentitiesOnly=yes \
     "${DEV_USER_BACK}@${DEV_HOST}" \
     "ln -sfn /opt/sausage-store/bin/sausage-store-${VERSION}.jar /opt/sausage-store/bin/sausage-store.jar"
 
+scp -i ~/.ssh/id_ci -o IdentitiesOnly=yes \
+    -P "${DEV_PORT:-22}" \
+    backend/systemd/abckend.env \
+    "${DEV_USER_BACK}@${DEV_HOST}:/tmp/sausage-backend.service"
+
 ssh -i ~/.ssh/id_ci -o IdentitiesOnly=yes \
     -p "${DEV_PORT:-22}" \
     "${DEV_USER_BACK}@${DEV_HOST}" \
