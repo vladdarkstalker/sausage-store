@@ -23,7 +23,7 @@ ssh -i ~/.ssh/id_ci -o IdentitiesOnly=yes \
 scp -i ~/.ssh/id_ci -o IdentitiesOnly=yes \
     -P "${DEV_PORT:-22}" \
     backend/systemd/backend.env \
-    "${DEV_USER_BACK}@${DEV_HOST}:/tmp/sausage-backend.service"
+    "${DEV_USER_BACK}@${DEV_HOST}:/tmp/backend.env"
 
 ssh -i ~/.ssh/id_ci -o IdentitiesOnly=yes \
     -p "${DEV_PORT:-22}" \
