@@ -15,15 +15,21 @@ scp -i ~/.ssh/id_ci -o IdentitiesOnly=yes \
     sausage-store.jar \
     "${DEV_USER_BACK}@${DEV_HOST}:/opt/sausage-store/bin/sausage-store-${VERSION}.jar"
 
-ssh -i ~/.ssh/id_ci -o IdentitiesOnly=yes \
-    -p "${DEV_PORT:-22}" \
-    "${DEV_USER_BACK}@${DEV_HOST}" \
-    "ln -sfn /opt/sausage-store/bin/sausage-store-${VERSION}.jar /opt/sausage-store/bin/sausage-store.jar"
-
 scp -i ~/.ssh/id_ci -o IdentitiesOnly=yes \
     -P "${DEV_PORT:-22}" \
     backend/systemd/backend.env \
     "${DEV_USER_BACK}@${DEV_HOST}:/tmp/backend.env"
+
+ssh -i ~/.ssh/id_ci -o IdentitiesOnly=yes \
+    -p "${DEV_PORT:-22}" \
+    "${DEV_USER_BACK}@${DEV_HOST}" \
+    "sudo mv /tmp/backend.env /etc/sausage-store/backend.env"
+
+
+ssh -i ~/.ssh/id_ci -o IdentitiesOnly=yes \
+    -p "${DEV_PORT:-22}" \
+    "${DEV_USER_BACK}@${DEV_HOST}" \
+    "ln -sfn /opt/sausage-store/bin/sausage-store-${VERSION}.jar /opt/sausage-store/bin/sausage-store.jar"
 
 ssh -i ~/.ssh/id_ci -o IdentitiesOnly=yes \
     -p "${DEV_PORT:-22}" \
