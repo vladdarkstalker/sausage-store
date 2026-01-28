@@ -9,7 +9,6 @@ Group=backend
 
 WorkingDirectory=/opt/sausage-store/bin
 
-# Подгружаем все переменные из env-файла
 EnvironmentFile=/etc/sausage-store/backend.env
 
 ExecStart=/usr/bin/java \
