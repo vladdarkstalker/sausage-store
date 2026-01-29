@@ -42,9 +42,9 @@ scp -i ~/.ssh/id_ci -o IdentitiesOnly=yes -P "${DEV_PORT:-22}" \
 ssh -i ~/.ssh/id_ci -o IdentitiesOnly=yes -p "${DEV_PORT:-22}" \
 "${DEV_USER_BACK}@${DEV_HOST}" bash <<EOF
 sudo mkdir -p /etc/sausage-store
-sudo mv /tmp/backend.env /etc/sausage-store/backend.env
-sudo chown backend:backend /etc/sausage-store/backend.env
-sudo chmod 600 /etc/sausage-store/backend.env
+sudo mv /tmp/backend.env /home/backend/backend.env
+sudo chown backend:backend /home/backend/backend.env
+sudo chmod 600 /home/backend/backend.env
 
 sudo mv /tmp/sausage-backend.service /etc/systemd/system/sausage-backend.service
 sudo ln -sfn /opt/sausage-store/bin/sausage-store-${VERSION}.jar /opt/sausage-store/bin/sausage-store.jar

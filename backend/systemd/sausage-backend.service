@@ -9,7 +9,7 @@ Group=backend
 
 WorkingDirectory=/opt/sausage-store/bin
 
-EnvironmentFile=/etc/sausage-store/backend.env
+EnvironmentFile=/home/backend/backend.env
 
 ExecStart=/usr/bin/java \
   -cp /usr/share/java/postgresql.jar:/opt/sausage-store/bin/sausage-store.jar \
