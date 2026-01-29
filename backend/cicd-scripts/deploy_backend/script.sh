@@ -3,12 +3,10 @@ set -euo pipefail
 
 BACK_URL="${NEXUS_REPO_URL%/}/repository/${NEXUS_REPO_BACKEND_NAME}/com/yandex/practicum/devops/sausage-store/${VERSION}/sausage-store-${VERSION}.jar"
 
-# 1. Скачать JAR
 curl --fail -u "${NEXUS_REPO_USER}:${NEXUS_REPO_PASS}" \
      -o sausage-store.jar \
      "${BACK_URL}"
 
-# 2. Сгенерировать backend.env ИЗ CI
 cat > backend.env <<EOF
 PSQL_HOST=${PSQL_HOST}
 PSQL_PORT=${PSQL_PORT}
@@ -28,7 +26,6 @@ REPORT_PATH=/var/sausage-store/reports
 LOG_PATH=/var/sausage-store/logs
 EOF
 
-# 3. Залить файлы
 scp -i ~/.ssh/id_ci -o IdentitiesOnly=yes -P "${DEV_PORT:-22}" \
   backend/systemd/sausage-backend.service \
   "${DEV_USER_BACK}@${DEV_HOST}:/tmp/sausage-backend.service"
