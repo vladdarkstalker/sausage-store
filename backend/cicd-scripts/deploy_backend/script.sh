@@ -14,9 +14,12 @@ ssh -i ~/.ssh/id_ci -o IdentitiesOnly=yes \
   backend@${DEV_HOST} \
   "sudo ln -sfn /opt/sausage-store/bin/sausage-store-${VERSION}.jar /opt/sausage-store/bin/sausage-store.jar"
 
-ssh -i ~/.ssh/id_ci -o IdentitiesOnly=yes \
-  backend@${DEV_HOST} \
-  "sudo mkdir -p /etc/sausage-store && sudo tee /etc/sausage-store/backend.env > /dev/null <<EOF
+ssh -i ~/.ssh/id_ci -o IdentitiesOnly=yes backend@${DEV_HOST} sudo bash -s <<EOF
+set -e
+
+mkdir -p /etc/sausage-store
+
+cat > /etc/sausage-store/backend.env <<EOT
 JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
 
 REPORT_PATH=/var/sausage-store/reports
@@ -38,4 +41,8 @@ MONGO_HOST=${MONGO_HOST}
 MONGO_DATABASE=${MONGO_DATABASE}
 
 SPRING_DATA_MONGODB_URI=mongodb://${MONGO_USER}:${MONGO_PASSWORD}@${MONGO_HOST}:27018/${MONGO_DATABASE}?tls=true
+EOT
+
+chmod 600 /etc/sausage-store/backend.env
+chown root:root /etc/sausage-store/backend.env
 EOF
