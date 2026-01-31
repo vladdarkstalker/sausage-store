@@ -40,3 +40,19 @@ EOT
 chmod 600 /etc/sausage-store/backend.env
 chown root:root /etc/sausage-store/backend.env
 EOF
+
+scp -i ~/.ssh/id_ci -o IdentitiesOnly=yes \
+    -P "${DEV_PORT:-22}" \
+    backend/systemd/sausage-backend.service \
+    "${DEV_USER_BACK}@${DEV_HOST}:/tmp/sausage-backend.service"
+
+ssh -i ~/.ssh/id_ci -o IdentitiesOnly=yes \
+    -p "${DEV_PORT:-22}" \
+    "${DEV_USER_BACK}@${DEV_HOST}" \
+    "sudo mv /tmp/sausage-backend.service /etc/systemd/system/sausage-backend.service"
+
+
+ssh -i ~/.ssh/id_ci -o IdentitiesOnly=yes \
+    -p "${DEV_PORT:-22}" \
+    "${DEV_USER_BACK}@${DEV_HOST}" \
+    "sudo systemctl daemon-reload && sudo systemctl restart sausage-backend.service && sudo systemctl is-active --quiet sausage-backend.service"
