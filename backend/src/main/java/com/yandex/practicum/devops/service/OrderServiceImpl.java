@@ -1,16 +1,17 @@
 package com.yandex.practicum.devops.service;
 
-import com.yandex.practicum.devops.exception.ResourceNotFoundException;
 import com.yandex.practicum.devops.model.Order;
 import com.yandex.practicum.devops.repository.OrderRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
+
 @Service
 @Transactional
 public class OrderServiceImpl implements OrderService {
 
-    private final OrderRepository orderRepository;
+    private OrderRepository orderRepository;
 
     public OrderServiceImpl(OrderRepository orderRepository) {
         this.orderRepository = orderRepository;
@@ -18,19 +19,18 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     public Iterable<Order> getAllOrders() {
-        return orderRepository.findAll();
+        return this.orderRepository.findAll();
     }
 
     @Override
     public Order create(Order order) {
-        return orderRepository.save(order);
+        order.setDateCreated(LocalDate.now());
+
+        return this.orderRepository.save(order);
     }
 
     @Override
     public void update(Order order) {
-        if (!orderRepository.existsById(order.getId())) {
-            throw new ResourceNotFoundException("Order not found");
-        }
-        orderRepository.save(order);
+        this.orderRepository.save(order);
     }
 }
