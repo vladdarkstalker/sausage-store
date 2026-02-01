@@ -1,17 +1,14 @@
 package com.yandex.practicum.devops.service;
 
 import com.yandex.practicum.devops.model.Order;
-import org.springframework.validation.annotation.Validated;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
-import javax.validation.Valid;
-import javax.validation.constraints.NotNull;
-
-@Validated
 public interface OrderService {
 
-    @NotNull Iterable<Order> getAllOrders();
+    Page<Order> getOrders(Pageable pageable);
 
-    Order create(@NotNull(message = "The order cannot be null.") @Valid Order order);
+    Order getOrder(long id);
 
-    void update(@NotNull(message = "The order cannot be null.") @Valid Order order);
+    Order save(Order order);
 }
