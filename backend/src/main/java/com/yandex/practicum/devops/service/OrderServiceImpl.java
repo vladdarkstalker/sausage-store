@@ -1,36 +1,37 @@
 package com.yandex.practicum.devops.service;
 
-import com.yandex.practicum.devops.model.Order;
-import com.yandex.practicum.devops.repository.OrderRepository;
+import com.yandex.practicum.devops.exception.ResourceNotFoundException;
+import com.yandex.practicum.devops.model.Product;
+import com.yandex.practicum.devops.repository.ProductRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDate;
-
 @Service
 @Transactional
-public class OrderServiceImpl implements OrderService {
+public class ProductServiceImpl implements ProductService {
 
-    private OrderRepository orderRepository;
+    private final ProductRepository productRepository;
 
-    public OrderServiceImpl(OrderRepository orderRepository) {
-        this.orderRepository = orderRepository;
+    public ProductServiceImpl(ProductRepository productRepository) {
+        this.productRepository = productRepository;
     }
 
     @Override
-    public Iterable<Order> getAllOrders() {
-        return this.orderRepository.findAll();
+    public Page<Product> getProducts(Pageable pageable) {
+        return productRepository.findAll(pageable);
     }
 
     @Override
-    public Order create(Order order) {
-        order.setDateCreated(LocalDate.now());
-
-        return this.orderRepository.save(order);
+    public Product getProduct(long id) {
+        return productRepository
+                .findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found"));
     }
 
     @Override
-    public void update(Order order) {
-        this.orderRepository.save(order);
+    public Product save(Product product) {
+        return productRepository.save(product);
     }
 }
