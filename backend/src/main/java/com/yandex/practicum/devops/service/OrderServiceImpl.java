@@ -3,8 +3,6 @@ package com.yandex.practicum.devops.service;
 import com.yandex.practicum.devops.exception.ResourceNotFoundException;
 import com.yandex.practicum.devops.model.Order;
 import com.yandex.practicum.devops.repository.OrderRepository;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,18 +17,20 @@ public class OrderServiceImpl implements OrderService {
     }
 
     @Override
-    public Page<Order> getOrders(Pageable pageable) {
-        return orderRepository.findAll(pageable);
+    public Iterable<Order> getAllOrders() {
+        return orderRepository.findAll();
     }
 
     @Override
-    public Order getOrder(long id) {
-        return orderRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Order not found"));
-    }
-
-    @Override
-    public Order save(Order order) {
+    public Order create(Order order) {
         return orderRepository.save(order);
+    }
+
+    @Override
+    public void update(Order order) {
+        if (!orderRepository.existsById(order.getId())) {
+            throw new ResourceNotFoundException("Order not found");
+        }
+        orderRepository.save(order);
     }
 }
