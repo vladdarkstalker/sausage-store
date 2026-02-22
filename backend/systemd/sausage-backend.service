@@ -10,7 +10,7 @@ WorkingDirectory=/opt/sausage-store/bin
 
 EnvironmentFile=/etc/sausage-store/backend.env
 
-ExecStart=/usr/bin/java -cp /usr/share/java/postgresql.jar:/opt/sausage-store/bin/sausage-store.jar org.springframework.boot.loader.JarLauncher
+ExecStart=/usr/bin/java -Xmx2g -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStorePassword=changeit -cp /usr/share/java/postgresql.jar:/opt/sausage-store/bin/sausage-store.jar org.springframework.boot.loader.JarLauncher
 
 SuccessExitStatus=143
 Restart=on-failure
