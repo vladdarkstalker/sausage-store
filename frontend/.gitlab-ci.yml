@@ -13,8 +13,12 @@ stages:
   - build_frontend
   - test_frontend
   - release_frontend
-  - deploy_frontend
-  - rollback_frontend
+  - build_frontend_docker
+  - release_frontend_docker
+  - deploy_frontend_docker
+#  - deploy_frontend
+#  - rollback_frontend
+#  - notify_frontend
 
 sast:
   stage: test_frontend
@@ -59,34 +63,97 @@ release_frontend:
       when: on_success
     - when: never
 
-deploy_frontend:
-  stage: deploy_frontend
-  image: alpine:3.20
+build_frontend_docker:
+  stage: build_frontend_docker
+  image:
+    name: gcr.io/kaniko-project/executor:v1.9.0-debug
+    entrypoint: [""]
   needs: [release_frontend]
-  environment:
-    name: dev-frontend
-    url: "http://std-ext-023-27.praktikum-services.tech/#"
-    on_stop: rollback_frontend
-  before_script:
-    - apk add --no-cache bash
-    - bash frontend/cicd-scripts/deploy_frontend/before_script.sh
   script:
-    - apk add --no-cache openssh-client
-    - bash frontend/cicd-scripts/deploy_frontend/script.sh
-  after_script:
-    - bash frontend/cicd-scripts/deploy_frontend/after_script.sh
-  rules:
-    - changes: [frontend/**/*]
-      when: on_success
-    - when: never
+    - /kaniko/executor
+      --context "${CI_PROJECT_DIR}/frontend"
+      --dockerfile "${CI_PROJECT_DIR}/frontend/Dockerfile"
+      --destination "${CI_REGISTRY_IMAGE}/sausage-frontend:$CI_COMMIT_SHA"
+      --build-arg VERSION=$VERSION
+      --cache=true
 
-rollback_frontend:
-  stage: deploy_frontend
-  image: alpine:3.20
-  environment:
-    name: dev-frontend
-    action: stop
+release_frontend_docker:
+  stage: release_frontend_docker
+  variables:
+    GIT_STRATEGY: none
+  image:
+    name: gcr.io/go-containerregistry/crane:debug
+    entrypoint: [ "" ]
+  needs: [build_frontend_docker]
+  cache: []
+  before_script:
+    - crane auth login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
   script:
-    - bash frontend/cicd-scripts/rollback_frontend/script.sh
-  when: manual
-  allow_failure: false
+    - crane tag $CI_REGISTRY_IMAGE/sausage-frontend:$CI_COMMIT_SHA $VERSION
+
+deploy_frontend_docker:
+  stage: deploy_frontend_docker
+  image: alpine:3.18
+  needs: [release_frontend_docker]
+  before_script:
+    - apk add openssh-client bash gettext
+    - eval $(ssh-agent -s)
+    - echo "$SSH_PRIVATE_KEY_B64_FRONTEND" | tr -d '\r' | base64 -d | ssh-add -
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - ssh-keyscan -H $DEPLOY_HOST >> ~/.ssh/known_hosts
+    - chmod 644 ~/.ssh/known_hosts
+  script:
+    - ssh ${DEPLOY_USER_FRONTEND}@${DEPLOY_HOST} "mkdir -p /tmp/frontend/"
+    - scp ./frontend/default.conf ${DEPLOY_USER_FRONTEND}@${DEPLOY_HOST}:/tmp/frontend/
+    - envsubst < ./frontend/deploy.sh | ssh ${DEPLOY_USER_FRONTEND}@${DEPLOY_HOST}
+
+#deploy_frontend:
+#  stage: deploy_frontend
+#  image: alpine:3.20
+#  needs: [release_frontend]
+#  environment:
+#    name: dev-frontend
+#    url: "http://std-ext-023-27.praktikum-services.tech/#"
+#    on_stop: rollback_frontend
+#  before_script:
+#    - apk add --no-cache bash
+#    - bash frontend/cicd-scripts/deploy_frontend/before_script.sh
+#  script:
+#    - apk add --no-cache openssh-client
+#    - bash frontend/cicd-scripts/deploy_frontend/script.sh
+#  after_script:
+#    - bash frontend/cicd-scripts/deploy_frontend/after_script.sh
+#  rules:
+#    - changes: [frontend/**/*]
+#      when: on_success
+#    - when: never
+
+#rollback_frontend:
+#  stage: deploy_frontend
+#  image: alpine:3.20
+#  environment:
+#    name: dev-frontend
+#    action: stop
+#  script:
+#    - bash frontend/cicd-scripts/rollback_frontend/script.sh
+#  when: manual
+#  allow_failure: false
+
+#telegram-notification:
+#  stage: notify_frontend
+#  image: alpine:3.20
+#  needs: [deploy_frontend]
+#  before_script:
+#    - apk add --no-cache curl
+#  script:
+#    - >
+#      curl -sS -X POST -H "Content-Type: application/json"
+#      --data "{\"chat_id\": \"${CHAT_ID}\", \"text\": \"Frontend built & deployed • ${CI_PROJECT_PATH} • ${CI_COMMIT_SHORT_SHA}\"}"
+#      "https://api.telegram.org/bot${BOT_TOKEN}/sendMessage"
+#  rules:
+#    - changes:
+#        - frontend/**/*
+#      when: on_success
+#    - if: '$CI_COMMIT_MESSAGE =~ /send notification/'
+#    - when: never
