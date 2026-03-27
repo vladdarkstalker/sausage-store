@@ -12,7 +12,6 @@ import org.springframework.web.client.RestTemplate;
 
 @Configuration
 @EnableScheduling
-
 public class ReportSaverTask {
     Logger log = LoggerFactory.getLogger(ReportSaverTask.class);
 
