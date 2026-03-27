@@ -9,14 +9,10 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.web.client.RestTemplate;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 
 @Configuration
 @EnableScheduling
-@ConditionalOnProperty(
-    value = "spring.data.mongodb.uri",
-    matchIfMissing = false
-)
+
 public class ReportSaverTask {
     Logger log = LoggerFactory.getLogger(ReportSaverTask.class);
 
