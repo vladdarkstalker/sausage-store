@@ -104,8 +104,8 @@ deploy_frontend_docker:
     - ssh-keyscan -H $DEPLOY_HOST >> ~/.ssh/known_hosts
     - chmod 644 ~/.ssh/known_hosts
   script:
-    - ssh ${DEPLOY_USER_FRONTEND}@${DEPLOY_HOST} "mkdir -p /tmp/frontend"
-    - scp ./frontend/default.conf ${DEPLOY_USER_FRONTEND}@${DEPLOY_HOST}:/tmp/frontend/
+    - ssh ${DEPLOY_USER_FRONTEND}@${DEPLOY_HOST} "mkdir -p ~/frontend"
+    - scp ./frontend/default.conf ${DEPLOY_USER_FRONTEND}@${DEPLOY_HOST}:~/frontend/
     - envsubst < ./frontend/deploy.sh | ssh ${DEPLOY_USER_FRONTEND}@${DEPLOY_HOST}
 
 #deploy_frontend:
