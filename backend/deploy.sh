@@ -11,4 +11,6 @@ docker run -d --name sausage-backend \
      -e SPRING_DATASOURCE_URL="jdbc:postgresql://${PSQL_HOST}:${PSQL_PORT}/${PSQL_DBNAME}" \
      -e SPRING_DATASOURCE_USERNAME="${PSQL_USER}" \
      -e SPRING_DATASOURCE_PASSWORD="${PSQL_PASSWORD}" \
+     -e REPORT_PATH="/var/sausage-store/reports" \
+     -e LOG_PATH="/var/sausage-store/logs" \
      "${CI_REGISTRY_IMAGE}"/sausage-backend:${VERSION}
