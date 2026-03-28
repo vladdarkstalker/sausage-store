@@ -3,7 +3,8 @@ set -xe
 docker login -u ${CI_REGISTRY_USER} -p ${CI_REGISTRY_PASSWORD} ${CI_REGISTRY}
 docker network create -d bridge sausage_network || true
 docker rm -f sausage-backend || true
-docker run --rm -d --name sausage-backend \
+SPRING_DATA_MONGODB_URI="mongodb://${MONGO_USER}:${MONGO_PASSWORD}@${MONGO_HOST}:27018/${MONGO_DATABASE}?replicaSet=rs01&authSource=${MONGO_USER}&tls=true"
+docker run -d --name sausage-backend \
      -p 8080:8080 \
      --network sausage_network \
      -e SPRING_DATA_MONGODB_URI="${SPRING_DATA_MONGODB_URI}" \
