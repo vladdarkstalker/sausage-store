@@ -7,6 +7,7 @@ SPRING_DATA_MONGODB_URI="mongodb://${MONGO_USER}:${MONGO_PASSWORD}@${MONGO_HOST}
 docker run -d --name sausage-backend \
      -p 8080:8080 \
      --network sausage_network \
+     -e SPRING_CLOUD_VAULT_ENABLED=false \
      -e SPRING_DATA_MONGODB_URI="${SPRING_DATA_MONGODB_URI}" \
      -e SPRING_DATASOURCE_URL="jdbc:postgresql://${PSQL_HOST}:${PSQL_PORT}/${PSQL_DBNAME}" \
      -e SPRING_DATASOURCE_USERNAME="${PSQL_USER}" \
