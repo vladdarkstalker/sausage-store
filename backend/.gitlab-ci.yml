@@ -87,7 +87,7 @@ release_backend_docker:
 
 deploy_backend_docker:
   stage: deploy_backend_docker
-  image: alpine:3.18
+  image: vault:1.11.3
   needs: [release_backend_docker]
   before_script:
     - apk add openssh-client bash gettext
