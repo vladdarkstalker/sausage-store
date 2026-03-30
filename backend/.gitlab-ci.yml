@@ -90,19 +90,20 @@ deploy_backend_docker:
   image: vault:1.11.3
   needs: [release_backend_docker]
   before_script:
-    - apk add openssh-client bash gettext
+    - apk add --no-cache openssh-client bash gettext
     - eval $(ssh-agent -s)
     - echo "$SSH_PRIVATE_KEY_B64_BACKEND" | tr -d '\r' | base64 -d | ssh-add -
     - mkdir -p ~/.ssh
     - chmod 700 ~/.ssh
     - ssh-keyscan -H $DEPLOY_HOST >> ~/.ssh/known_hosts
     - chmod 644 ~/.ssh/known_hosts
-    - export MONGO_USER=$(vault kv get -field=mongo.user secret/sausage-store)
-    - export MONGO_PASSWORD=$(vault kv get -field=mongo.password secret/sausage-store)
-    - export MONGO_HOST=$(vault kv get -field=mongo.host secret/sausage-store)
-    - export MONGO_DATABASE=$(vault kv get -field=mongo.database secret/sausage-store)
+    - export VAULT_ADDR="http://${DEPLOY_HOST}:8200"
     - export VAULT_TOKEN="$(vault write -field=token auth/jwt/login role=sausage-store jwt=$CI_JOB_JWT)"
-    - export SPRING_DATASOURCE_PASSWORD=$(vault kv get -field=spring.datasource.password secret/sausage-store)
+    - export SPRING_DATASOURCE_PASSWORD="$(vault kv get -field=spring.datasource.password secret/sausage-store)"
+    - export MONGO_USER="$(vault kv get -field=mongo.user secret/sausage-store)"
+    - export MONGO_PASSWORD="$(vault kv get -field=mongo.password secret/sausage-store)"
+    - export MONGO_HOST="$(vault kv get -field=mongo.host secret/sausage-store)"
+    - export MONGO_DATABASE="$(vault kv get -field=mongo.database secret/sausage-store)"
   script:
     - envsubst < ./backend/deploy.sh | ssh ${DEPLOY_USER_BACKEND}@${DEPLOY_HOST}
 
