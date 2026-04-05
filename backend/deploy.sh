@@ -5,7 +5,6 @@ docker login -u ${CI_REGISTRY_USER} -p ${CI_REGISTRY_PASSWORD} ${CI_REGISTRY}
 docker network create sausage_network || true
 docker rm -f sausage-backend || true
 docker rm -f mongo || true
-export VAULT_TOKEN="${VAULT_TOKEN:-hvs.CAESIApsZG3GXP5FnhGvWg1pNN4Kdbe2tkXBPmr9h_AAMsJiGh4KHGh2cy5uc2l0d3lsdW96WVlOcVRxRWMwMHBiU0o}"
 
 docker run -d \
   --name mongo \
