@@ -106,7 +106,7 @@ deploy_backend_docker:
     - export PSQL_DBNAME="${PSQL_DBNAME}"
     - export PSQL_USER="${PSQL_USER}"
   script:
-    - envsubst '${VAULT_TOKEN} ${PSQL_HOST} ${PSQL_PORT} ${PSQL_DBNAME} ${CI_REGISTRY_IMAGE} ${VERSION} ${CI_REGISTRY_USER} ${CI_REGISTRY_PASSWORD}' < ./backend/deploy.sh | ssh ${DEPLOY_USER_BACKEND}@${DEPLOY_HOST}
+    - envsubst < ./backend/deploy.sh | ssh ${DEPLOY_USER_BACKEND}@${DEPLOY_HOST}
 
 #deploy_backend:
 #  stage: deploy_backend
