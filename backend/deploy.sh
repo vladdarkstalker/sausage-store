@@ -19,6 +19,6 @@ docker run -d \
   -e SPRING_CLOUD_VAULT_HOST=vault \
   -e SPRING_CLOUD_VAULT_PORT=8200 \
   -e VAULT_TOKEN="${VAULT_TOKEN}" \
-  -e SPRING_DATASOURCE_URL="jdbc:postgresql://${PSQL_HOST}:${PSQL_PORT}/${PSQL_DBNAME}" \
+  -e SPRING_DATASOURCE_URL="jdbc:postgresql://${PSQL_HOST}:${PSQL_PORT}/${PSQL_DBNAME}?sslmode=require" \
   ${CI_REGISTRY_IMAGE}/sausage-backend:${VERSION}
   
