@@ -1,0 +1,46 @@
+version: "3.9"
+
+services:
+  backend:
+    image: ${CI_REGISTRY_IMAGE}/sausage-backend:${BACKEND_VERSION}
+    restart: always
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: "jdbc:postgresql://${PSQL_HOST}:${PSQL_PORT}/${PSQL_DBNAME}?sslmode=require"
+      SPRING_DATASOURCE_USERNAME: "${PSQL_USER}"
+      SPRING_DATASOURCE_PASSWORD: "${PSQL_PASSWORD}"
+      SPRING_CLOUD_VAULT_HOST: "${SPRING_CLOUD_VAULT_HOST}"
+      SPRING_CLOUD_VAULT_PORT: "${SPRING_CLOUD_VAULT_PORT}"
+      VAULT_TOKEN: "${VAULT_TOKEN}"
+      LOG_PATH: "/tmp/logs"
+      REPORT_PATH: "/tmp/reports"
+    networks:
+      - sausage_network
+
+  backend-report:
+    build:
+      context: ./backend-report
+      dockerfile: Dockerfile
+    restart: always
+    ports:
+      - "8081:8080"
+    environment:
+      PORT: "8080"
+      DB: "${REPORTS_MONGODB_URI}"
+    networks:
+      - sausage_network
+
+  frontend:
+    image: ${CI_REGISTRY_IMAGE}/sausage-frontend:${FRONTEND_VERSION}
+    restart: always
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - sausage_network
+
+networks:
+  sausage_network:
+    driver: bridge
