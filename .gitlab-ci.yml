@@ -31,3 +31,16 @@ backend:
         - backend/**/*
       when: on_success
     - when: never
+
+backend-report:
+  stage: pipeline
+  trigger:
+    include:
+      - local: "backend-report/.gitlab-ci.yml"
+    strategy: depend
+  rules:
+    - changes:
+        - backend-report/**/*
+      when: on_success
+    - when: never
+        

@@ -10,24 +10,24 @@ include:
   - template: Security/SAST.gitlab-ci.yml
 
 stages:
-  - build_frontend
-  - test_frontend
-  - release_frontend
-  - build_frontend_docker
-  - release_frontend_docker
-  - deploy_frontend_docker
+  - build
+  - test
+  - release
+  - build_docker
+  - tag_docker
+  - deploy_docker
 #  - deploy_frontend
 #  - rollback_frontend
 #  - notify_frontend
 
 sast:
-  stage: test_frontend
+  stage: test
 
-build_frontend:
-  stage: build_frontend
+build:
+  stage: build
   image: node:16-bullseye
   script:
-    - bash frontend/cicd-scripts/build_frontend/script.sh
+    - bash frontend/cicd-scripts/build/script.sh
   artifacts:
     paths:
       - frontend/dist/frontend/
@@ -39,36 +39,36 @@ build_frontend:
     - when: never
 
 sonarqube-sast:
-  stage: test_frontend
+  stage: test
   image: sonarsource/sonar-scanner-cli:latest
-  needs: [build_frontend]
+  needs: [build]
   script:
-    - bash frontend/cicd-scripts/test_frontend/script.sh
+    - bash frontend/cicd-scripts/test/script.sh
   rules:
     - changes: [frontend/**/*]
       when: on_success
     - when: never
 
-release_frontend:
-  stage: release_frontend
+release:
+  stage: release
   image: alpine:3.20
-  needs: [build_frontend, sonarqube-sast]
+  needs: [build, sonarqube-sast]
   before_script:
     - apk add --no-cache bash
-    - bash frontend/cicd-scripts/release_frontend/before_script.sh
+    - bash frontend/cicd-scripts/release/before_script.sh
   script:
-    - bash frontend/cicd-scripts/release_frontend/script.sh
+    - bash frontend/cicd-scripts/release/script.sh
   rules:
     - changes: [frontend/**/*]
       when: on_success
     - when: never
 
-build_frontend_docker:
-  stage: build_frontend_docker
+build_docker:
+  stage: build_docker
   image:
     name: gcr.io/kaniko-project/executor:v1.9.0-debug
     entrypoint: [""]
-  needs: [release_frontend]
+  needs: [release]
   script:
     - /kaniko/executor
       --context "${CI_PROJECT_DIR}/frontend"
@@ -77,41 +77,45 @@ build_frontend_docker:
       --build-arg VERSION=$VERSION
       --cache=true
 
-release_frontend_docker:
-  stage: release_frontend_docker
+tag_docker:
+  stage: tag_docker
   variables:
     GIT_STRATEGY: none
   image:
     name: gcr.io/go-containerregistry/crane:debug
     entrypoint: [ "" ]
-  needs: [build_frontend_docker]
+  needs: [build_docker]
   cache: []
   before_script:
     - crane auth login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
   script:
     - crane tag $CI_REGISTRY_IMAGE/sausage-frontend:$CI_COMMIT_SHA $VERSION
 
-deploy_frontend_docker:
-  stage: deploy_frontend_docker
-  image: alpine:3.18
-  needs: [release_frontend_docker]
+deploy_docker:
+  stage: deploy_docker
+  image: docker:25.0.3
+  variables:
+    DOCKER_HOST: tcp://docker:2375/
+    DOCKER_TLS_CERTDIR: ""
   before_script:
-    - apk add openssh-client bash gettext
+    - apk add --no-cache bash openssh-client docker-cli-compose
     - eval $(ssh-agent -s)
-    - echo "$SSH_PRIVATE_KEY_B64_FRONTEND" | tr -d '\r' | base64 -d | ssh-add -
+    - echo "$SSH_PRIVATE_KEY_B64_FRONTEND" | base64 -d | ssh-add -
     - mkdir -p ~/.ssh
-    - chmod 700 ~/.ssh
     - ssh-keyscan -H $DEPLOY_HOST >> ~/.ssh/known_hosts
-    - chmod 644 ~/.ssh/known_hosts
   script:
-    - ssh ${DEPLOY_USER_FRONTEND}@${DEPLOY_HOST} "mkdir -p ~/frontend"
-    - scp ./frontend/default.conf ${DEPLOY_USER_FRONTEND}@${DEPLOY_HOST}:~/frontend/
-    - envsubst < ./frontend/deploy.sh | ssh ${DEPLOY_USER_FRONTEND}@${DEPLOY_HOST}
+    - unset DOCKER_HOST
+    - docker context create deploy-context --docker "host=ssh://${DEPLOY_USER_FRONTEND}@${DEPLOY_HOST}" || true
+    - docker context use deploy-context
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+    - export FRONTEND_VERSION=${VERSION}
+    - docker compose pull frontend
+    - docker compose up -d --no-deps frontend
 
 #deploy_frontend:
 #  stage: deploy_frontend
 #  image: alpine:3.20
-#  needs: [release_frontend]
+#  needs: [release]
 #  environment:
 #    name: dev-frontend
 #    url: "http://std-ext-023-27.praktikum-services.tech/#"
