@@ -96,12 +96,29 @@ deploy_docker:
     - ssh-keyscan -H $DEPLOY_HOST >> ~/.ssh/known_hosts
   script:
     - unset DOCKER_HOST
+    - ssh ${DEPLOY_USER_BACKEND}@${DEPLOY_HOST} "mkdir -p ~/sausage-store"
+    - scp docker-compose.yml ${DEPLOY_USER_BACKEND}@${DEPLOY_HOST}:~/sausage-store/docker-compose.yml
+    - |
+      ssh ${DEPLOY_USER_BACKEND}@${DEPLOY_HOST} "cat > ~/sausage-store/.env <<EOF
+      CI_REGISTRY_IMAGE=${CI_REGISTRY_IMAGE}
+      BACKEND_VERSION=${VERSION}
+      PSQL_HOST=${PSQL_HOST}
+      PSQL_PORT=${PSQL_PORT}
+      PSQL_DBNAME=${PSQL_DBNAME}
+      PSQL_USER=${PSQL_USER}
+      PSQL_PASSWORD=${PSQL_PASSWORD}
+      SPRING_CLOUD_VAULT_HOST=${SPRING_CLOUD_VAULT_HOST}
+      SPRING_CLOUD_VAULT_PORT=${SPRING_CLOUD_VAULT_PORT}
+      VAULT_TOKEN=${VAULT_TOKEN}
+      REPORTS_MONGODB_URI=${REPORTS_MONGODB_URI}
+      FRONTEND_VERSION=${FRONTEND_VERSION}
+      EOF"
     - docker context create deploy-context --docker "host=ssh://${DEPLOY_USER_BACKEND}@${DEPLOY_HOST}" || true
     - docker context use deploy-context
     - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
     - export BACKEND_VERSION=${VERSION}
-    - docker compose pull backend
-    - docker compose up -d --no-deps backend
+    - docker compose -f docker-compose.yml pull backend || true
+    - docker compose -f docker-compose.yml up -d --no-deps backend
 
 #deploy_backend:
 #  stage: deploy_backend
