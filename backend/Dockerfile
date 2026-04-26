@@ -1,19 +1,15 @@
-FROM maven:3.9.3-eclipse-temurin-20-alpine as builder
+FROM maven:3.9-eclipse-temurin-17 AS builder
 ARG VERSION=${VERSION}
 WORKDIR /usr/src/app
-COPY ./src ./src
-COPY *.xml ./
-RUN wget -O YandexInternalRootCA.crt https://storage.yandexcloud.net/cloud-certs/CA.pem \
-    && mvn package -Dversion.application=${VERSION} -Dmaven.test.skip=true
-FROM bellsoft/liberica-runtime-container:jre-17-slim-musl
+COPY pom.xml .
+COPY src ./src
+RUN mvn package -Dversion.application=${VERSION} -DskipTests
+FROM eclipse-temurin:17-jre-alpine
 ARG VERSION=${VERSION}
 WORKDIR /app
-COPY --from=builder /usr/src/app/YandexInternalRootCA.crt .
-RUN keytool -importcert -file YandexInternalRootCA.crt \
-    -alias yandex -cacerts -storepass changeit -noprompt \
-    && rm -rf YandexInternalRootCA.crt
-RUN addgroup --system jaruser \
-    && adduser -S -s /bin/false -G jaruser jaruser -D -H
+RUN apk add --no-cache curl
+RUN addgroup -S jaruser \
+    && adduser -S -s /bin/false -G jaruser jaruser
 RUN mkdir -p /tmp/reports /tmp/logs \
     && chown -R jaruser:jaruser /tmp/reports /tmp/logs
 COPY --from=builder /usr/src/app/target/*.jar ./sausage-store.jar

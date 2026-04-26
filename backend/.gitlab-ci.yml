@@ -15,7 +15,7 @@ stages:
   - test
   - release
   - build_docker
-  - tag_docker 
+  - tag_docker
   - deploy_docker
 #  - deploy_backend
 #  - rollback_backend
@@ -68,8 +68,13 @@ build_docker:
       --context "${CI_PROJECT_DIR}/backend"
       --dockerfile "${CI_PROJECT_DIR}/backend/Dockerfile"
       --destination "${CI_REGISTRY_IMAGE}/sausage-backend:$CI_COMMIT_SHA"
+      --destination "${CI_REGISTRY_IMAGE}/sausage-backend:$VERSION"
       --build-arg VERSION=$VERSION
       --cache=true
+  rules:
+    - changes: [backend/**/*]
+      when: on_success
+    - when: never
 
 tag_docker:
   stage: tag_docker
@@ -84,10 +89,15 @@ tag_docker:
     - crane auth login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
   script:
     - crane tag $CI_REGISTRY_IMAGE/sausage-backend:$CI_COMMIT_SHA $VERSION
+  rules:
+    - changes: [backend/**/*]
+      when: on_success
+    - when: never
 
 deploy_docker:
   stage: deploy_docker
   image: docker:25.0.3
+  needs: [tag_docker]
   before_script:
     - apk add --no-cache bash openssh-client gettext docker-cli-compose
     - eval $(ssh-agent -s)
@@ -99,7 +109,9 @@ deploy_docker:
     - ssh ${DEPLOY_USER_BACKEND}@${DEPLOY_HOST} "mkdir -p ~/sausage-store"
     - scp docker-compose.yml ${DEPLOY_USER_BACKEND}@${DEPLOY_HOST}:~/sausage-store/docker-compose.yml
     - |
-      ssh ${DEPLOY_USER_BACKEND}@${DEPLOY_HOST} "cat > ~/sausage-store/.env <<EOF
+      ssh ${DEPLOY_USER_BACKEND}@${DEPLOY_HOST} "touch ~/sausage-store/.env && \
+      sed -i '/^CI_REGISTRY_IMAGE=/d;/^BACKEND_VERSION=/d;/^PSQL_HOST=/d;/^PSQL_PORT=/d;/^PSQL_DBNAME=/d;/^PSQL_USER=/d;/^PSQL_PASSWORD=/d;/^SPRING_CLOUD_VAULT_HOST=/d;/^SPRING_CLOUD_VAULT_PORT=/d;/^VAULT_TOKEN=/d;/^REPORTS_MONGODB_URI=/d' ~/sausage-store/.env && \
+      cat >> ~/sausage-store/.env <<EOF
       CI_REGISTRY_IMAGE=${CI_REGISTRY_IMAGE}
       BACKEND_VERSION=${VERSION}
       PSQL_HOST=${PSQL_HOST}
@@ -111,14 +123,16 @@ deploy_docker:
       SPRING_CLOUD_VAULT_PORT=${SPRING_CLOUD_VAULT_PORT}
       VAULT_TOKEN=${VAULT_TOKEN}
       REPORTS_MONGODB_URI=${REPORTS_MONGODB_URI}
-      FRONTEND_VERSION=${FRONTEND_VERSION}
       EOF"
     - docker context create deploy-context --docker "host=ssh://${DEPLOY_USER_BACKEND}@${DEPLOY_HOST}" || true
     - docker context use deploy-context
     - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
     - export BACKEND_VERSION=${VERSION}
-    - docker compose -f docker-compose.yml pull backend || true
-    - docker compose -f docker-compose.yml up -d --no-deps backend
+    - sh backend/deploy.sh
+  rules:
+    - changes: [backend/**/*, docker-compose.yml]
+      when: on_success
+    - when: never
 
 #deploy_backend:
 #  stage: deploy_backend
