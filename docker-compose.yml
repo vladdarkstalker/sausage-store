@@ -1,24 +1,42 @@
 version: "3.9"
 
+x-backend-common: &backend-common
+  image: ${CI_REGISTRY_IMAGE}/sausage-backend:${BACKEND_VERSION}
+  restart: always
+  expose:
+    - "8080"
+  environment:
+    SPRING_DATASOURCE_URL: "jdbc:postgresql://${PSQL_HOST}:${PSQL_PORT}/${PSQL_DBNAME}?sslmode=require"
+    SPRING_DATASOURCE_USERNAME: "${PSQL_USER}"
+    SPRING_DATASOURCE_PASSWORD: "${PSQL_PASSWORD}"
+    SPRING_CLOUD_VAULT_HOST: "${SPRING_CLOUD_VAULT_HOST}"
+    SPRING_CLOUD_VAULT_PORT: "${SPRING_CLOUD_VAULT_PORT}"
+    VAULT_TOKEN: "${VAULT_TOKEN}"
+    LOG_PATH: "/tmp/logs"
+    REPORT_PATH: "/tmp/reports"
+    VIRTUAL_HOST: "backend"
+    VIRTUAL_PORT: "8080"
+    MANAGEMENT_HEALTH_VAULT_ENABLED: "false"
+    MANAGEMENT_HEALTH_MONGO_ENABLED: "false"
+    SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "5"
+    SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE: "1"
+  healthcheck:
+    test: ["CMD", "curl", "--fail", "-s", "http://localhost:8080/actuator/health"]
+    interval: 30s
+    timeout: 10s
+    start_period: 40s
+    retries: 6
+  networks:
+    - sausage_network
+
 services:
-  backend:
-    image: ${CI_REGISTRY_IMAGE}/sausage-backend:${BACKEND_VERSION}
-    restart: always
-    expose:
-      - "8080"
-    environment:
-      SPRING_DATASOURCE_URL: "jdbc:postgresql://${PSQL_HOST}:${PSQL_PORT}/${PSQL_DBNAME}?sslmode=require"
-      SPRING_DATASOURCE_USERNAME: "${PSQL_USER}"
-      SPRING_DATASOURCE_PASSWORD: "${PSQL_PASSWORD}"
-      SPRING_CLOUD_VAULT_HOST: "${SPRING_CLOUD_VAULT_HOST}"
-      SPRING_CLOUD_VAULT_PORT: "${SPRING_CLOUD_VAULT_PORT}"
-      VAULT_TOKEN: "${VAULT_TOKEN}"
-      LOG_PATH: "/tmp/logs"
-      REPORT_PATH: "/tmp/reports"
-      VIRTUAL_HOST: "backend"
-      VIRTUAL_PORT: "8080"
-    networks:
-      - sausage_network
+  backend-blue:
+    <<: *backend-common
+
+  backend-green:
+    <<: *backend-common
+    profiles:
+      - green-disabled
 
   backend-report:
     build:
@@ -43,11 +61,10 @@ services:
     volumes:
       - /var/run/docker.sock:/tmp/docker.sock:ro
     depends_on:
-      - backend
+      - backend-blue
     networks:
       - sausage_network
 
 networks:
   sausage_network:
     driver: bridge
-    
