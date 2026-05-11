@@ -7,6 +7,11 @@ metadata:
     app: backend-report
 spec:
   replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
   selector:
     matchLabels:
       app: backend-report
@@ -21,6 +26,13 @@ spec:
         - name: backend-report
           image: ${CI_REGISTRY_IMAGE}/sausage-backend-report:latest
           imagePullPolicy: Always
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "250m"
+              memory: "256Mi"
           ports:
             - name: http
               containerPort: 8080
