@@ -58,6 +58,7 @@ deploy_kubernetes:
     - mkdir -p ~/.kube
     - echo "${KUBE_CONFIG_B64}" | base64 -d > ~/.kube/config
     - chmod 600 ~/.kube/config
+    - export DOCKER_CONFIG_JSON="$(printf '{"auths":{"%s":{"username":"%s","password":"%s","auth":"%s"}}}' "${CI_REGISTRY}" "${CI_DEPLOY_USER}" "${CI_DEPLOY_PASSWORD}" "$(printf '%s:%s' "${CI_DEPLOY_USER}" "${CI_DEPLOY_PASSWORD}" | base64 | tr -d '\n')" | base64 | tr -d '\n')"
   script:
     - >
       for file in

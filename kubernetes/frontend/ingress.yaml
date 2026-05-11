@@ -10,6 +10,7 @@ spec:
   tls:
     - hosts:
         - "std-ext-023-27.k8s.praktikum-services.tech"
+      secretName: domain-name-secret
   rules:
     - host: "std-ext-023-27.k8s.praktikum-services.tech"
       http:
