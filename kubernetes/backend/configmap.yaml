@@ -1,0 +1,13 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: backend
+data:
+  LOG_PATH: "/tmp/logs"
+  REPORT_PATH: "/tmp/reports"
+  SPRING_CLOUD_VAULT_PORT: "8200"
+  MANAGEMENT_HEALTH_VAULT_ENABLED: "false"
+  MANAGEMENT_HEALTH_MONGO_ENABLED: "false"
+  SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "5"
+  SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE: "1"

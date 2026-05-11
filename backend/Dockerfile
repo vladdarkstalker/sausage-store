@@ -15,4 +15,4 @@ RUN mkdir -p /tmp/reports /tmp/logs \
 COPY --from=builder /usr/src/app/target/*.jar ./sausage-store.jar
 EXPOSE 8080
 USER jaruser
-ENTRYPOINT ["java", "-jar", "-Dmyserver.bindPort=8080", "/app/sausage-store.jar"]
+ENTRYPOINT ["java", "-Dmyserver.bindPort=8080", "-jar", "/app/sausage-store.jar"]
