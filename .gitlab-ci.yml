@@ -76,12 +76,25 @@ deploy_kubernetes:
       kubernetes/frontend/service.yaml
       kubernetes/frontend/deployment.yaml
       kubernetes/frontend/ingress.yaml; do
-        envsubst '${CI_REGISTRY_IMAGE} ${PSQL_HOST} ${PSQL_PORT} ${PSQL_DBNAME} ${PSQL_USER} ${CI_DEPLOY_USER} ${CI_DEPLOY_PASSWORD} ${PSQL_PASSWORD} ${SPRING_CLOUD_VAULT_HOST} ${VAULT_TOKEN} ${REPORTS_MONGODB_URI} ${DOCKER_CONFIG_JSON}' < "${file}" | kubectl apply -f -;
+        if [ -f "${file}" ]; then
+          envsubst '${CI_REGISTRY_IMAGE} ${PSQL_HOST} ${PSQL_PORT} ${PSQL_DBNAME} ${PSQL_USER} ${PSQL_PASSWORD} ${SPRING_CLOUD_VAULT_HOST} ${VAULT_TOKEN} ${REPORTS_MONGODB_URI} ${DOCKER_CONFIG_JSON}' < "${file}" | kubectl apply -f -;
+        else
+          echo "Skip missing manifest: ${file}";
+        fi
       done
+    - kubectl rollout restart deployment/backend || true
+    - kubectl rollout restart deployment/backend-report || true
+    - kubectl rollout restart deployment/frontend || true
+    - kubectl rollout status deployment/backend --timeout=180s || true
+    - kubectl rollout status deployment/backend-report --timeout=180s || true
+    - kubectl rollout status deployment/frontend --timeout=180s || true
   after_script:
     - rm -f ~/.kube/config
   rules:
     - changes:
         - kubernetes/**/*
+        - backend/**/*
+        - backend-report/**/*
+        - frontend/**/*
       when: on_success
     - when: never

@@ -14,14 +14,14 @@ stages:
   - test
   - release
   - build_docker
-  - tag_docker
-  - deploy_docker
-#  - deploy_frontend
-#  - rollback_frontend
-#  - notify_frontend
 
 sast:
   stage: test
+  rules:
+    - changes:
+        - frontend/**/*
+      when: on_success
+    - when: never
 
 build:
   stage: build
@@ -34,32 +34,38 @@ build:
     when: always
     expire_in: 1 week
   rules:
-    - changes: [frontend/**/*]
+    - changes:
+        - frontend/**/*
       when: on_success
     - when: never
 
 sonarqube-sast:
   stage: test
   image: sonarsource/sonar-scanner-cli:latest
-  needs: [build]
+  needs:
+    - build
   script:
     - bash frontend/cicd-scripts/test/script.sh
   rules:
-    - changes: [frontend/**/*]
+    - changes:
+        - frontend/**/*
       when: on_success
     - when: never
 
 release:
   stage: release
   image: alpine:3.20
-  needs: [build, sonarqube-sast]
+  needs:
+    - build
+    - sonarqube-sast
   before_script:
     - apk add --no-cache bash
     - bash frontend/cicd-scripts/release/before_script.sh
   script:
     - bash frontend/cicd-scripts/release/script.sh
   rules:
-    - changes: [frontend/**/*]
+    - changes:
+        - frontend/**/*
       when: on_success
     - when: never
 
@@ -68,107 +74,19 @@ build_docker:
   image:
     name: gcr.io/kaniko-project/executor:v1.9.0-debug
     entrypoint: [""]
-  needs: [release]
+  needs:
+    - release
   script:
     - /kaniko/executor
       --context "${CI_PROJECT_DIR}/frontend"
       --dockerfile "${CI_PROJECT_DIR}/frontend/Dockerfile"
-      --destination "${CI_REGISTRY_IMAGE}/sausage-frontend:$CI_COMMIT_SHA"
+      --destination "${CI_REGISTRY_IMAGE}/sausage-frontend:${CI_COMMIT_SHA}"
+      --destination "${CI_REGISTRY_IMAGE}/sausage-frontend:${VERSION}"
       --destination "${CI_REGISTRY_IMAGE}/sausage-frontend:latest"
-      --build-arg VERSION=$VERSION
+      --build-arg VERSION="${VERSION}"
       --cache=true
   rules:
-    - changes: [frontend/**/*]
+    - changes:
+        - frontend/**/*
       when: on_success
     - when: never
-
-tag_docker:
-  stage: tag_docker
-  variables:
-    GIT_STRATEGY: none
-  image:
-    name: gcr.io/go-containerregistry/crane:debug
-    entrypoint: [ "" ]
-  needs: [build_docker]
-  cache: []
-  before_script:
-    - crane auth login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
-  script:
-    - crane tag $CI_REGISTRY_IMAGE/sausage-frontend:$CI_COMMIT_SHA $VERSION
-
-deploy_docker:
-  stage: deploy_docker
-  image: docker:25.0.3
-  before_script:
-    - apk add --no-cache bash openssh-client docker-cli-compose
-    - eval $(ssh-agent -s)
-    - echo "$SSH_PRIVATE_KEY_B64_FRONTEND" | base64 -d | ssh-add -
-    - mkdir -p ~/.ssh
-    - ssh-keyscan -H $DEPLOY_HOST >> ~/.ssh/known_hosts
-  script:
-    - unset DOCKER_HOST
-    - ssh ${DEPLOY_USER_FRONTEND}@${DEPLOY_HOST} "mkdir -p ~/sausage-store"
-    - scp docker-compose.yml ${DEPLOY_USER_FRONTEND}@${DEPLOY_HOST}:~/sausage-store/docker-compose.yml
-    - |
-      ssh ${DEPLOY_USER_FRONTEND}@${DEPLOY_HOST} "touch ~/sausage-store/.env && \
-      sed -i '/^CI_REGISTRY_IMAGE=/d;/^FRONTEND_VERSION=/d' ~/sausage-store/.env && \
-      cat >> ~/sausage-store/.env <<EOF
-      CI_REGISTRY_IMAGE=${CI_REGISTRY_IMAGE}
-      FRONTEND_VERSION=${VERSION}
-      EOF"
-    - docker context create deploy-context --docker "host=ssh://${DEPLOY_USER_FRONTEND}@${DEPLOY_HOST}" || true
-    - docker context use deploy-context
-    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
-    - export FRONTEND_VERSION=${VERSION}
-    - docker compose -f docker-compose.yml pull frontend || true
-    - docker compose -f docker-compose.yml up -d --no-deps frontend
-
-#deploy_frontend:
-#  stage: deploy_frontend
-#  image: alpine:3.20
-#  needs: [release]
-#  environment:
-#    name: dev-frontend
-#    url: "http://std-ext-023-27.praktikum-services.tech/#"
-#    on_stop: rollback_frontend
-#  before_script:
-#    - apk add --no-cache bash
-#    - bash frontend/cicd-scripts/deploy_frontend/before_script.sh
-#  script:
-#    - apk add --no-cache openssh-client
-#    - bash frontend/cicd-scripts/deploy_frontend/script.sh
-#  after_script:
-#    - bash frontend/cicd-scripts/deploy_frontend/after_script.sh
-#  rules:
-#    - changes: [frontend/**/*]
-#      when: on_success
-#    - when: never
-
-#rollback_frontend:
-#  stage: deploy_frontend
-#  image: alpine:3.20
-#  environment:
-#    name: dev-frontend
-#    action: stop
-#  script:
-#    - bash frontend/cicd-scripts/rollback_frontend/script.sh
-#  when: manual
-#  allow_failure: false
-
-#telegram-notification:
-#  stage: notify_frontend
-#  image: alpine:3.20
-#  needs: [deploy_frontend]
-#  before_script:
-#    - apk add --no-cache curl
-#  script:
-#    - >
-#      curl -sS -X POST -H "Content-Type: application/json"
-#      --data "{\"chat_id\": \"${CHAT_ID}\", \"text\": \"Frontend built & deployed • ${CI_PROJECT_PATH} • ${CI_COMMIT_SHORT_SHA}\"}"
-#      "https://api.telegram.org/bot${BOT_TOKEN}/sendMessage"
-#  rules:
-#    - changes:
-#        - frontend/**/*
-#      when: on_success
-#    - if: '$CI_COMMIT_MESSAGE =~ /send notification/'
-#    - when: never
