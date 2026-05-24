@@ -46,6 +46,8 @@ build_docker:
       --context "${CI_PROJECT_DIR}/backend-report"
       --dockerfile "${CI_PROJECT_DIR}/backend-report/Dockerfile"
       --destination "${CI_REGISTRY_IMAGE}/sausage-backend-report:$CI_COMMIT_SHA"
+      --destination "${CI_REGISTRY_IMAGE}/sausage-backend-report:$VERSION"
+      --destination "${CI_REGISTRY_IMAGE}/sausage-backend-report:latest"
       --cache=true
   rules:
     - changes: [backend-report/**/*]

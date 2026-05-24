@@ -74,8 +74,13 @@ build_docker:
       --context "${CI_PROJECT_DIR}/frontend"
       --dockerfile "${CI_PROJECT_DIR}/frontend/Dockerfile"
       --destination "${CI_REGISTRY_IMAGE}/sausage-frontend:$CI_COMMIT_SHA"
+      --destination "${CI_REGISTRY_IMAGE}/sausage-frontend:latest"
       --build-arg VERSION=$VERSION
       --cache=true
+  rules:
+    - changes: [frontend/**/*]
+      when: on_success
+    - when: never
 
 tag_docker:
   stage: tag_docker
