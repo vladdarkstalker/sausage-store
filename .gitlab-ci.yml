@@ -71,7 +71,6 @@ deploy_kubernetes:
       kubernetes/backend-report/secrets.yaml
       kubernetes/backend-report/deployment.yaml
       kubernetes/backend-report/hpa.yaml
-      kubernetes/backend/vault-service.yaml
       kubernetes/frontend/configmap.yaml
       kubernetes/frontend/secrets.yaml
       kubernetes/frontend/service.yaml
