@@ -62,6 +62,9 @@ deploy_kubernetes:
   script:
     - >
       for file in
+      kubernetes/postgres/secret.yaml
+      kubernetes/postgres/service.yaml
+      kubernetes/postgres/deployment.yaml
       kubernetes/backend/configmap.yaml
       kubernetes/backend/secrets.yaml
       kubernetes/backend/service.yaml

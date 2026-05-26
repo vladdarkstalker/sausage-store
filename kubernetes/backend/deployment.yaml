@@ -23,10 +23,6 @@ spec:
     spec:
       imagePullSecrets:
         - name: gitlab-registry
-      hostAliases:
-        - ip: "10.130.0.20"
-          hostnames:
-            - "rc1d-fhf719693fjlcish.mdb.yandexcloud.net"
       containers:
         - name: backend
           image: ${CI_REGISTRY_IMAGE}/sausage-backend:latest
