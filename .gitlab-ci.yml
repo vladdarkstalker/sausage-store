@@ -65,6 +65,9 @@ deploy_kubernetes:
       kubernetes/postgres/secret.yaml
       kubernetes/postgres/service.yaml
       kubernetes/postgres/deployment.yaml
+      kubernetes/mongo/secret.yaml
+      kubernetes/mongo/service.yaml
+      kubernetes/mongo/deployment.yaml
       kubernetes/backend/configmap.yaml
       kubernetes/backend/secrets.yaml
       kubernetes/backend/service.yaml
@@ -85,19 +88,10 @@ deploy_kubernetes:
           echo "Skip missing manifest: ${file}";
         fi
       done
-    - kubectl rollout restart deployment/backend || true
-    - kubectl rollout restart deployment/backend-report || true
-    - kubectl rollout restart deployment/frontend || true
-    - kubectl rollout status deployment/backend --timeout=180s || true
-    - kubectl rollout status deployment/backend-report --timeout=180s || true
-    - kubectl rollout status deployment/frontend --timeout=180s || true
   after_script:
     - rm -f ~/.kube/config
   rules:
     - changes:
         - kubernetes/**/*
-        - backend/**/*
-        - backend-report/**/*
-        - frontend/**/*
       when: on_success
     - when: never
