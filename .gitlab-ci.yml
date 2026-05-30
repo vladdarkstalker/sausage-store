@@ -60,22 +60,34 @@ deploy_kubernetes:
     - chmod 600 ~/.kube/config
     - export DOCKER_CONFIG_JSON="$(printf '{"auths":{"%s":{"username":"%s","password":"%s","auth":"%s"}}}' "${CI_REGISTRY}" "${CI_DEPLOY_USER}" "${CI_DEPLOY_PASSWORD}" "$(printf '%s:%s' "${CI_DEPLOY_USER}" "${CI_DEPLOY_PASSWORD}" | base64 | tr -d '\n')" | base64 | tr -d '\n')"
   script:
-  - >
-    for file in
-    kubernetes/backend/configmap.yaml
-    kubernetes/backend/secrets.yaml
-    kubernetes/backend/service.yaml
-    kubernetes/backend/deployment.yaml
-    kubernetes/backend-report/configmap.yaml
-    kubernetes/backend-report/secrets.yaml
-    kubernetes/backend-report/deployment.yaml
-    kubernetes/frontend/configmap.yaml
-    kubernetes/frontend/secrets.yaml
-    kubernetes/frontend/service.yaml
-    kubernetes/frontend/deployment.yaml
-    kubernetes/frontend/ingress.yaml; do
-      envsubst '${CI_REGISTRY_IMAGE} ${PSQL_HOST} ${PSQL_PORT} ${PSQL_DBNAME} ${PSQL_USER} ${PSQL_PASSWORD} ${SPRING_CLOUD_VAULT_HOST} ${VAULT_TOKEN} ${REPORTS_MONGODB_URI} ${DOCKER_CONFIG_JSON}' < "${file}" | kubectl apply -f -;
-    done
+    - >
+      for file in
+      kubernetes/postgres/secret.yaml
+      kubernetes/postgres/service.yaml
+      kubernetes/postgres/deployment.yaml
+      kubernetes/mongo/secret.yaml
+      kubernetes/mongo/service.yaml
+      kubernetes/mongo/deployment.yaml
+      kubernetes/backend/configmap.yaml
+      kubernetes/backend/secrets.yaml
+      kubernetes/backend/service.yaml
+      kubernetes/backend/deployment.yaml
+      kubernetes/backend/vpa.yaml
+      kubernetes/backend-report/configmap.yaml
+      kubernetes/backend-report/secrets.yaml
+      kubernetes/backend-report/deployment.yaml
+      kubernetes/backend-report/hpa.yaml
+      kubernetes/frontend/configmap.yaml
+      kubernetes/frontend/secrets.yaml
+      kubernetes/frontend/service.yaml
+      kubernetes/frontend/deployment.yaml
+      kubernetes/frontend/ingress.yaml; do
+        if [ -f "${file}" ]; then
+          envsubst '${CI_REGISTRY_IMAGE} ${PSQL_HOST} ${PSQL_PORT} ${PSQL_DBNAME} ${PSQL_USER} ${PSQL_PASSWORD} ${SPRING_CLOUD_VAULT_HOST} ${VAULT_TOKEN} ${REPORTS_MONGODB_URI} ${DOCKER_CONFIG_JSON}' < "${file}" | kubectl apply -f -;
+        else
+          echo "Skip missing manifest: ${file}";
+        fi
+      done
   after_script:
     - rm -f ~/.kube/config
   rules:
