@@ -6,7 +6,8 @@ metadata:
   labels:
     app: backend-report
 spec:
-  replicas: 1
+  replicas: 2
+  revisionHistoryLimit: 12
   strategy:
     type: RollingUpdate
     rollingUpdate:
@@ -22,6 +23,15 @@ spec:
     spec:
       imagePullSecrets:
         - name: gitlab-registry
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app: backend-report
+                topologyKey: kubernetes.io/hostname
       containers:
         - name: backend-report
           image: ${CI_REGISTRY_IMAGE}/sausage-backend-report:latest
