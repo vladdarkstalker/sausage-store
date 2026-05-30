@@ -1,0 +1,29 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: backend
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/name: sausage-backend
+    app.kubernetes.io/instance: "{{ .Release.Name }}"
+    app.kubernetes.io/version: "{{ .Chart.AppVersion }}"
+    app.kubernetes.io/managed-by: "{{ .Release.Service }}"
+    helm.sh/chart: "{{ .Chart.Name }}-{{ .Chart.Version }}"
+    app.kubernetes.io/component: backend
+    app.kubernetes.io/part-of: sausage-store
+    env: "{{ .Values.environment | default "production" }}"
+data:
+  LOG_PATH: "/tmp/logs"
+  REPORT_PATH: "/tmp/reports"
+  SPRING_CONFIG_IMPORT: "optional:vault://secret/sausage-store"
+  SPRING_CLOUD_VAULT_ENABLED: "false"
+  SPRING_CLOUD_VAULT_CONFIG_ENABLED: "false"
+  SPRING_CLOUD_VAULT_DISCOVERY_ENABLED: "false"
+  SPRING_CLOUD_VAULT_KV_ENABLED: "false"
+  SPRING_CLOUD_VAULT_FAIL_FAST: "false"
+  SPRING_CLOUD_VAULT_PORT: {{ .Values.vault.port | quote }}
+  MANAGEMENT_HEALTH_VAULT_ENABLED: "false"
+  MANAGEMENT_HEALTH_MONGO_ENABLED: "false"
+  SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "5"
+  SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE: "1"

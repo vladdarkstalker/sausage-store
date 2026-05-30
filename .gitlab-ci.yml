@@ -1,5 +1,6 @@
 stages:
   - pipeline
+  - package_helm
   - deploy_kubernetes
 
 default:
@@ -42,6 +43,25 @@ backend-report:
   rules:
     - changes:
         - backend-report/**/*
+      when: on_success
+    - when: never
+
+package_helm:
+  stage: package_helm
+  image:
+    name: alpine/helm:3.14.0
+    entrypoint: [""]
+  script:
+    - helm lint ./sausage-store-chart
+    - helm package ./sausage-store-chart
+    - apk add --no-cache curl
+    - >
+      curl -u "${NEXUS_REPO_USER}:${NEXUS_REPO_PASS}"
+      --upload-file sausage-store-0.1.0.tgz
+      "${NEXUS_HELM_REPO}/sausage-store-0.1.0.tgz"
+  rules:
+    - changes:
+        - sausage-store-chart/**/*
       when: on_success
     - when: never
 
