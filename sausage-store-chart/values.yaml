@@ -1,0 +1,106 @@
+global:
+  environment: production
+  fqdn: std-ext-023-27.k8s.praktikum-services.tech
+
+imagePullSecret:
+  name: gitlab-registry
+  dockerconfigjson: ""
+
+postgres:
+  enabled: true
+  image: postgres:13-alpine
+  replicas: 1
+  database: std-ext-023-27
+  username: user
+  password: pass
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+mongo:
+  enabled: true
+  image: mongo:6
+  replicas: 1
+  username: user
+  password: pass
+  database: my_db
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+backend:
+  imagePullSecretName: gitlab-registry
+  image: gitlab.praktikum-services.ru:5050/std-ext-023-27/std-ext-023-27-sausage-store/sausage-backend
+  replicas: 1
+  revisionHistoryLimit: 12
+  imagePullPolicy: Always
+  service:
+    port: 8080
+  datasource:
+    host: postgres
+    port: 5432
+    database: std-ext-023-27
+    username: user
+    password: pass
+    sslmode: disable
+  vault:
+    host: vault
+    token: ""
+    port: "8200"
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+backend-report:
+  imagePullSecretName: gitlab-registry
+  image: gitlab.praktikum-services.ru:5050/std-ext-023-27/std-ext-023-27-sausage-store/sausage-backend-report
+  replicas: 2
+  revisionHistoryLimit: 12
+  imagePullPolicy: Always
+  mongodbUri: mongodb://user:pass@mongo:27017/my_db?authSource=admin
+  port: "8080"
+  hpa:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 5
+    averageUtilization: 75
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 250m
+      memory: 256Mi
+
+frontend:
+  imagePullSecretName: gitlab-registry
+  image: gitlab.praktikum-services.ru:5050/std-ext-023-27/std-ext-023-27-sausage-store/sausage-frontend
+  replicas: 1
+  revisionHistoryLimit: 12
+  imagePullPolicy: Always
+  service:
+    port: 8080
+  ingress:
+    enabled: true
+    className: nginx
+    clusterIssuer: http01-clusterissuer
+    tlsSecretName: domain-name-secret
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 250m
+      memory: 128Mi
