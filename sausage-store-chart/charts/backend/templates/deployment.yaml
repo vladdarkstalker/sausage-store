@@ -33,6 +33,10 @@ spec:
         app.kubernetes.io/component: backend
         app.kubernetes.io/part-of: sausage-store
         env: "{{ .Values.environment | default "production" }}"
+      annotations:
+        prometheus.io/path: /actuator/prometheus
+        prometheus.io/port: "8080"
+        prometheus.io/scrape: "true"
     spec:
       imagePullSecrets:
         - name: {{ .Values.imagePullSecretName }}
