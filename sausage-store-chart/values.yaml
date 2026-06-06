@@ -48,9 +48,10 @@ backend:
     host: postgres
     port: 5432
     database: std-ext-023-27
-    username: user
-    password: pass
+    username: std-ext-023-27
+    password: Testusr1234
     sslmode: disable
+  mongodbUri: mongodb://mongo:27017/my_db
   vault:
     host: vault
     token: ""
