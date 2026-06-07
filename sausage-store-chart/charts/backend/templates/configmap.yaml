@@ -16,6 +16,7 @@ metadata:
 data:
   LOG_PATH: "/tmp/logs"
   REPORT_PATH: "/tmp/reports"
+  JAVA_TOOL_OPTIONS: "-Xms256m -Xmx1024m"
   SPRING_CONFIG_IMPORT: "optional:vault://secret/sausage-store"
   SPRING_CLOUD_VAULT_ENABLED: "false"
   SPRING_CLOUD_VAULT_CONFIG_ENABLED: "false"
