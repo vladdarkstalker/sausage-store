@@ -52,13 +52,14 @@ package_helm:
     name: alpine/helm:3.14.0
     entrypoint: [""]
   script:
+    - helm dependency update ./sausage-store-chart
     - helm lint ./sausage-store-chart
     - helm package ./sausage-store-chart
+    - ls -la
+    - CHART_PACKAGE="$(ls sausage-store-*.tgz | head -1)"
+    - echo "Uploading ${CHART_PACKAGE} to Nexus"
     - apk add --no-cache curl
-    - >
-      curl -u "${NEXUS_REPO_USER}:${NEXUS_REPO_PASS}"
-      --upload-file sausage-store-0.1.0.tgz
-      "${NEXUS_HELM_REPO}/sausage-store-0.1.0.tgz"
+    - curl -u "${NEXUS_REPO_USER}:${NEXUS_REPO_PASS}" --upload-file "${CHART_PACKAGE}" "${NEXUS_HELM_REPO}/${CHART_PACKAGE}"
   rules:
     - changes:
         - sausage-store-chart/**/*

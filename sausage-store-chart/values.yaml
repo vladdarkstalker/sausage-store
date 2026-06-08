@@ -11,8 +11,8 @@ postgres:
   image: postgres:13-alpine
   replicas: 1
   database: std-ext-023-27
-  username: user
-  password: pass
+  username: std-ext-023-27
+  password: Testusr1234
   resources:
     requests:
       cpu: 100m
@@ -48,20 +48,21 @@ backend:
     host: postgres
     port: 5432
     database: std-ext-023-27
-    username: user
-    password: pass
+    username: std-ext-023-27
+    password: Testusr1234
     sslmode: disable
+  mongodbUri: mongodb://user:pass@mongo:27017/my_db?authSource=admin
   vault:
     host: vault
     token: ""
     port: "8200"
   resources:
     requests:
-      cpu: 100m
-      memory: 256Mi
-    limits:
-      cpu: 500m
+      cpu: 250m
       memory: 512Mi
+    limits:
+      cpu: 1000m
+      memory: 1536Mi
 
 backend-report:
   imagePullSecretName: gitlab-registry
