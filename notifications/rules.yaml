@@ -1,0 +1,32 @@
+groups:
+- name: backend-alerts
+  rules:
+  # Ошибки 500
+  - alert: BackendError500
+    expr: http_server_requests_seconds_count{status="500"} > 0
+    for: 1m
+    labels:
+      severity: critical
+    annotations:
+      summary: "Ошибка 500 на backend"
+      description: "Backend возвращает ошибки 500. Проверьте сервер."
+
+  # POST /api/orders >100ms (95 перцентиль за 5 минут)
+  - alert: SlowPostOrders
+    expr: histogram_quantile(0.95, sum(rate(http_server_requests_seconds_bucket{uri="/api/orders",method="POST",status!~"4.."}[5m])) by (le)) > 0.1
+    for: 5m
+    labels:
+      severity: critical
+    annotations:
+      summary: "POST /api/orders медленнее 100ms"
+      description: "95% POST /api/orders >100ms"
+
+  # Ошибки /actuator/prometheus за 2 минуты
+  - alert: PrometheusEndpointError
+    expr: http_server_requests_seconds_count{uri="/actuator/prometheus"} > 0
+    for: 2m
+    labels:
+      severity: critical
+    annotations:
+      summary: "Ошибка на /actuator/prometheus"
+      description: "Проверить endpoint /actuator/prometheus"

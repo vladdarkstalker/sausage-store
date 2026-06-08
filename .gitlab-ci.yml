@@ -116,3 +116,20 @@ deploy_kubernetes:
         - kubernetes/**/*
       when: on_success
     - when: never
+
+deploy_alertmanager:
+  stage: deploy_kubernetes
+  image: alpine/helm:3.14.0
+  environment:
+    name: kubernetes
+  before_script:
+    - apk add --no-cache curl gettext
+  script:
+    - helm upgrade --install alertmanager ./alertmanager \
+      -n std-ext-023-27 \
+      --set-string telegram_bot_token="${TELEGRAM_BOT_TOKEN}" \
+      --set-string telegram_chat_id="${TELEGRAM_CHAT_ID}" \
+      --timeout 10m
+  rules:
+    - changes:
+        - notifications/**
