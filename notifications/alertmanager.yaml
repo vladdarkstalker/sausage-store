@@ -21,14 +21,13 @@ receivers:
       - send_resolved: true
         bot_token: "${TELEGRAM_BOT_TOKEN}"
         chat_id: ${TELEGRAM_CHAT_ID}
-        parse_mode: "HTML"
         message: |
           {{ range .Alerts }}
-          <b>Status:</b> {{ .Status | toUpper }}
-          <b>Alert:</b> {{ .Labels.alertname }}
-          <b>Severity:</b> {{ .Labels.severity }}
-          <b>Project:</b> {{ .Labels.project }}
-          <b>Component:</b> {{ .Labels.component }}
-          <b>Summary:</b> {{ .Annotations.summary }}
-          <b>Description:</b> {{ .Annotations.description }}
+          Status: {{ .Status }}
+          Alert: {{ .Labels.alertname }}
+          Severity: {{ .Labels.severity }}
+          Project: {{ .Labels.project }}
+          Component: {{ .Labels.component }}
+          Summary: {{ .Annotations.summary }}
+          Description: {{ .Annotations.description }}
           {{ end }}
