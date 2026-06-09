@@ -3,6 +3,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: prometheus-conf
+  namespace: std-ext-023-27
   labels:
     app: prometheus
 data:

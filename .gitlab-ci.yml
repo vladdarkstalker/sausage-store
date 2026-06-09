@@ -134,24 +134,28 @@ deploy_alertmanager:
     - test -f notifications/alertmanager.yaml
     - test -f notifications/alertmanager-deploy.yaml
     - test -f notifications/rules.yaml
+    - test -f notifications/prometheus-conf.yaml
     - |
       envsubst '${TELEGRAM_BOT_TOKEN} ${TELEGRAM_CHAT_ID}' \
         < notifications/alertmanager.yaml \
         > /tmp/alertmanager.yml
     - |
       kubectl create configmap alertmanager \
+        -n std-ext-023-27 \
         --from-file=alertmanager.yml=/tmp/alertmanager.yml \
         --dry-run=client -o yaml | kubectl apply -f -
     - kubectl apply -f notifications/alertmanager-deploy.yaml
+    - kubectl apply -f notifications/prometheus-conf.yaml
     - |
       kubectl create configmap prometheus-rules \
+        -n std-ext-023-27 \
         --from-file=sausage-store.yaml=notifications/rules.yaml \
         --dry-run=client -o yaml | kubectl apply -f -
-    - kubectl rollout restart deployment/alertmanager
-    - kubectl rollout status deployment/alertmanager --timeout=180s
-    - kubectl rollout restart deployment/prometheus
-    - kubectl rollout status deployment/prometheus --timeout=180s
-    - kubectl get deploy,svc,pods,cm | grep -E "alertmanager|prometheus"
+    - kubectl rollout restart deployment/alertmanager -n std-ext-023-27
+    - kubectl rollout status deployment/alertmanager -n std-ext-023-27 --timeout=180s
+    - kubectl rollout restart deployment/prometheus -n std-ext-023-27
+    - kubectl rollout status deployment/prometheus -n std-ext-023-27 --timeout=180s
+    - kubectl get deploy,svc,pods,cm -n std-ext-023-27 | grep -E "alertmanager|prometheus"
   after_script:
     - rm -f ~/.kube/config
   rules:
