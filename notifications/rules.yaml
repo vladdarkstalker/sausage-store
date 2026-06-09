@@ -43,4 +43,3 @@ groups:
           endpoint: /actuator/prometheus
         annotations:
           summary: "Errors on /actuator/prometheus"
-          

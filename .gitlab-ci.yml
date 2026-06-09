@@ -119,9 +119,7 @@ deploy_kubernetes:
 
 deploy_alertmanager:
   stage: deploy_kubernetes
-  image:
-    name: alpine/helm:3.14.0
-    entrypoint: [""]
+  image: alpine:3.20
   environment:
     name: kubernetes
     url: "https://std-ext-023-27.k8s.praktikum-services.tech"
@@ -133,33 +131,91 @@ deploy_alertmanager:
     - echo "${KUBE_CONFIG_B64}" | base64 -d > ~/.kube/config
     - chmod 600 ~/.kube/config
   script:
-    - test -d ./alertmanager
     - test -f notifications/alertmanager.yaml
     - test -f notifications/rules.yaml
-    - helm lint ./alertmanager
-    - |
-      helm upgrade --install alertmanager ./alertmanager \
-        -n std-ext-023-27 \
-        --timeout 10m
+
     - envsubst '${TELEGRAM_BOT_TOKEN} ${TELEGRAM_CHAT_ID}' < notifications/alertmanager.yaml > /tmp/alertmanager.yml
+
     - |
       kubectl create configmap alertmanager \
         --from-file=alertmanager.yml=/tmp/alertmanager.yml \
         --dry-run=client -o yaml | kubectl apply -f -
+
+    - |
+      kubectl apply -f - <<'YAML'
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: alertmanager
+        labels:
+          app: alertmanager
+      spec:
+        replicas: 1
+        selector:
+          matchLabels:
+            app: alertmanager
+        template:
+          metadata:
+            labels:
+              app: alertmanager
+          spec:
+            containers:
+              - name: alertmanager
+                image: prom/alertmanager:v0.23.0
+                args:
+                  - "--config.file=/etc/alertmanager/alertmanager.yml"
+                  - "--storage.path=/alertmanager"
+                ports:
+                  - name: web
+                    containerPort: 9093
+                resources:
+                  requests:
+                    cpu: 50m
+                    memory: 64Mi
+                  limits:
+                    cpu: 200m
+                    memory: 128Mi
+                volumeMounts:
+                  - name: alertmanager-config
+                    mountPath: /etc/alertmanager
+            volumes:
+              - name: alertmanager-config
+                configMap:
+                  name: alertmanager
+      ---
+      apiVersion: v1
+      kind: Service
+      metadata:
+        name: alertmanager
+        labels:
+          app: alertmanager
+      spec:
+        type: ClusterIP
+        selector:
+          app: alertmanager
+        ports:
+          - name: web
+            port: 9093
+            targetPort: 9093
+      YAML
+
     - |
       kubectl create configmap prometheus-rules \
         --from-file=sausage-store.yaml=notifications/rules.yaml \
         --dry-run=client -o yaml | kubectl apply -f -
+
     - kubectl rollout restart deployment/alertmanager
     - kubectl rollout status deployment/alertmanager --timeout=180s
+
     - kubectl rollout restart deployment/prometheus
     - kubectl rollout status deployment/prometheus --timeout=180s
+
     - kubectl get deploy,svc,pods,cm | grep -E "alertmanager|prometheus"
   after_script:
     - rm -f ~/.kube/config
   rules:
     - changes:
-        - alertmanager/**/*
         - notifications/**/*
+        - .gitlab-ci.yml
       when: on_success
     - when: never
