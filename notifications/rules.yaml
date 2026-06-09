@@ -14,7 +14,7 @@ groups:
           description: "Backend приложения Sausage Store недоступен."
 
       - alert: BackendHTTP500Errors
-        expr: sum(rate(http_server_requests_seconds_count{app_kubernetes_io_component="backend", status="500"}[2m])) > 0
+        expr: sum(rate(http_server_requests_seconds_count{status=~"5..", uri!~"/actuator/.*"}[2m])) > 0
         for: 30s
         labels:
           severity: critical
@@ -22,7 +22,7 @@ groups:
           component: backend
         annotations:
           summary: "Backend returns HTTP 500"
-          description: "Backend приложения Sausage Store возвращает HTTP 500."
+          description: "Backend приложения Sausage Store возвращает HTTP 5xx на бизнес-эндпоинтах."
 
       - alert: OrdersPostLatencyP95High
         expr: histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{app_kubernetes_io_component="backend", method="POST", uri="/api/orders", status=~"2.."}[5m]))) > 0.1
