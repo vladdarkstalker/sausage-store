@@ -119,17 +119,47 @@ deploy_kubernetes:
 
 deploy_alertmanager:
   stage: deploy_kubernetes
-  image: alpine/helm:3.14.0
+  image:
+    name: alpine/helm:3.14.0
+    entrypoint: [""]
   environment:
     name: kubernetes
+    url: "https://std-ext-023-27.k8s.praktikum-services.tech"
   before_script:
-    - apk add --no-cache curl gettext
+    - apk add --no-cache curl gettext ca-certificates
+    - curl -L -o /usr/local/bin/kubectl "https://dl.k8s.io/release/v1.30.0/bin/linux/amd64/kubectl"
+    - chmod +x /usr/local/bin/kubectl
+    - mkdir -p ~/.kube
+    - echo "${KUBE_CONFIG_B64}" | base64 -d > ~/.kube/config
+    - chmod 600 ~/.kube/config
   script:
-    - helm upgrade --install alertmanager ./alertmanager \
-      -n std-ext-023-27 \
-      --set-string telegram_bot_token="${TELEGRAM_BOT_TOKEN}" \
-      --set-string telegram_chat_id="${TELEGRAM_CHAT_ID}" \
-      --timeout 10m
+    - test -d ./alertmanager
+    - test -f notifications/alertmanager.yaml
+    - test -f notifications/rules.yaml
+    - helm lint ./alertmanager
+    - |
+      helm upgrade --install alertmanager ./alertmanager \
+        -n std-ext-023-27 \
+        --timeout 10m
+    - envsubst '${TELEGRAM_BOT_TOKEN} ${TELEGRAM_CHAT_ID}' < notifications/alertmanager.yaml > /tmp/alertmanager.yml
+    - |
+      kubectl create configmap alertmanager \
+        --from-file=alertmanager.yml=/tmp/alertmanager.yml \
+        --dry-run=client -o yaml | kubectl apply -f -
+    - |
+      kubectl create configmap prometheus-rules \
+        --from-file=sausage-store.yaml=notifications/rules.yaml \
+        --dry-run=client -o yaml | kubectl apply -f -
+    - kubectl rollout restart deployment/alertmanager
+    - kubectl rollout status deployment/alertmanager --timeout=180s
+    - kubectl rollout restart deployment/prometheus
+    - kubectl rollout status deployment/prometheus --timeout=180s
+    - kubectl get deploy,svc,pods,cm | grep -E "alertmanager|prometheus"
+  after_script:
+    - rm -f ~/.kube/config
   rules:
     - changes:
-        - notifications/**
+        - alertmanager/**/*
+        - notifications/**/*
+      when: on_success
+    - when: never

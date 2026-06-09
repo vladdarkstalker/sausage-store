@@ -1,32 +1,46 @@
+---
 groups:
-- name: backend-alerts
-  rules:
-  # Ошибки 500
-  - alert: BackendError500
-    expr: http_server_requests_seconds_count{status="500"} > 0
-    for: 1m
-    labels:
-      severity: critical
-    annotations:
-      summary: "Ошибка 500 на backend"
-      description: "Backend возвращает ошибки 500. Проверьте сервер."
+  - name: sausage-store-alerts
+    rules:
+      - alert: BackendInstanceDown
+        expr: up{app_kubernetes_io_component="backend"} == 0 or absent(up{app_kubernetes_io_component="backend"} == 1)
+        for: 1m
+        labels:
+          severity: critical
+          project: sausage_store
+          component: backend
+        annotations:
+          summary: "Backend is unavailable"
 
-  # POST /api/orders >100ms (95 перцентиль за 5 минут)
-  - alert: SlowPostOrders
-    expr: histogram_quantile(0.95, sum(rate(http_server_requests_seconds_bucket{uri="/api/orders",method="POST",status!~"4.."}[5m])) by (le)) > 0.1
-    for: 5m
-    labels:
-      severity: critical
-    annotations:
-      summary: "POST /api/orders медленнее 100ms"
-      description: "95% POST /api/orders >100ms"
+      - alert: BackendHTTP500Errors
+        expr: sum(rate(http_server_requests_seconds_count{app_kubernetes_io_component="backend", status="500"}[2m])) > 0
+        for: 30s
+        labels:
+          severity: critical
+          project: sausage_store
+          component: backend
+        annotations:
+          summary: "Backend returns HTTP 500"
 
-  # Ошибки /actuator/prometheus за 2 минуты
-  - alert: PrometheusEndpointError
-    expr: http_server_requests_seconds_count{uri="/actuator/prometheus"} > 0
-    for: 2m
-    labels:
-      severity: critical
-    annotations:
-      summary: "Ошибка на /actuator/prometheus"
-      description: "Проверить endpoint /actuator/prometheus"
+      - alert: OrdersPostLatencyP95High
+        expr: histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{app_kubernetes_io_component="backend", method="POST", uri="/api/orders", status=~"2.."}[5m]))) > 0.1
+        for: 5m
+        labels:
+          severity: critical
+          project: sausage_store
+          component: backend
+          endpoint: /api/orders
+        annotations:
+          summary: "High p95 latency for POST /api/orders"
+
+      - alert: ActuatorPrometheusErrors
+        expr: sum(rate(http_server_requests_seconds_count{app_kubernetes_io_component="backend", uri="/actuator/prometheus", status!~"2.."}[2m])) > 0
+        for: 2m
+        labels:
+          severity: critical
+          project: sausage_store
+          component: backend
+          endpoint: /actuator/prometheus
+        annotations:
+          summary: "Errors on /actuator/prometheus"
+          
