@@ -1,0 +1,53 @@
+---
+groups:
+  - name: sausage-store-alerts
+    rules:
+      - alert: BackendInstanceDown
+        expr: up{app_kubernetes_io_component="backend"} == 0 or absent(up{app_kubernetes_io_component="backend"} == 1)
+        for: 1m
+        labels:
+          severity: critical
+          project: sausage_store
+          component: backend
+          namespace: std-ext-023-27
+        annotations:
+          summary: "Backend is unavailable"
+          description: "std-ext-023-27: Backend приложения Sausage Store недоступен больше 1 минуты."
+
+      - alert: BackendHTTP500Errors
+        expr: sum(increase(http_server_requests_seconds_count{status="500", uri!~"/actuator/.*"}[2m])) > 0
+        for: 30s
+        labels:
+          severity: critical
+          project: sausage_store
+          component: backend
+          namespace: std-ext-023-27
+        annotations:
+          summary: "Backend returns HTTP 500"
+          description: "std-ext-023-27: Backend приложения Sausage Store возвращает HTTP 500 на бизнес-эндпоинтах."
+
+      - alert: OrdersPostLatencyP95High
+        expr: histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{app_kubernetes_io_component="backend", method="POST", uri="/api/orders", status=~"2.."}[5m]))) > 0.1
+        for: 5m
+        labels:
+          severity: critical
+          project: sausage_store
+          component: backend
+          endpoint: /api/orders
+          namespace: std-ext-023-27
+        annotations:
+          summary: "High p95 latency for POST /api/orders"
+          description: "std-ext-023-27: 95 перцентиль задержки успешных POST-запросов к /api/orders больше 100ms в течение 5 минут."
+
+      - alert: ActuatorPrometheusErrors
+        expr: sum(rate(http_server_requests_seconds_count{app_kubernetes_io_component="backend", uri="/actuator/prometheus", status!~"2.."}[2m])) > 0
+        for: 2m
+        labels:
+          severity: critical
+          project: sausage_store
+          component: backend
+          endpoint: /actuator/prometheus
+          namespace: std-ext-023-27
+        annotations:
+          summary: "Errors on /actuator/prometheus"
+          description: "std-ext-023-27: Эндпоинт /actuator/prometheus возвращает ошибочный HTTP-код в течение 2 минут."

@@ -116,3 +116,51 @@ deploy_kubernetes:
         - kubernetes/**/*
       when: on_success
     - when: never
+
+deploy_alertmanager:
+  stage: deploy_kubernetes
+  image: alpine:3.20
+  environment:
+    name: kubernetes
+    url: "https://std-ext-023-27.k8s.praktikum-services.tech"
+  before_script:
+    - apk add --no-cache curl gettext ca-certificates
+    - curl -L -o /usr/local/bin/kubectl "https://dl.k8s.io/release/v1.30.0/bin/linux/amd64/kubectl"
+    - chmod +x /usr/local/bin/kubectl
+    - mkdir -p ~/.kube
+    - echo "${KUBE_CONFIG_B64}" | base64 -d > ~/.kube/config
+    - chmod 600 ~/.kube/config
+  script:
+    - test -f notifications/alertmanager.yaml
+    - test -f notifications/alertmanager-deploy.yaml
+    - test -f notifications/rules.yaml
+    - test -f notifications/prometheus-conf.yaml
+    - |
+      envsubst '${TELEGRAM_BOT_TOKEN} ${TELEGRAM_CHAT_ID}' \
+        < notifications/alertmanager.yaml \
+        > /tmp/alertmanager.yml
+    - |
+      kubectl create configmap alertmanager \
+        -n std-ext-023-27 \
+        --from-file=alertmanager.yml=/tmp/alertmanager.yml \
+        --dry-run=client -o yaml | kubectl apply -f -
+    - kubectl apply -f notifications/alertmanager-deploy.yaml
+    - kubectl apply -f notifications/prometheus-conf.yaml
+    - |
+      kubectl create configmap prometheus-rules \
+        -n std-ext-023-27 \
+        --from-file=sausage-store.yaml=notifications/rules.yaml \
+        --dry-run=client -o yaml | kubectl apply -f -
+    - kubectl rollout restart deployment/alertmanager -n std-ext-023-27
+    - kubectl rollout status deployment/alertmanager -n std-ext-023-27 --timeout=180s
+    - kubectl rollout restart deployment/prometheus -n std-ext-023-27
+    - kubectl rollout status deployment/prometheus -n std-ext-023-27 --timeout=180s
+    - kubectl get deploy,svc,pods,cm -n std-ext-023-27 | grep -E "alertmanager|prometheus"
+  after_script:
+    - rm -f ~/.kube/config
+  rules:
+    - changes:
+        - notifications/**/*
+        - .gitlab-ci.yml
+      when: on_success
+    - when: never
