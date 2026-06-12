@@ -3,7 +3,7 @@ global:
   resolve_timeout: 1m
 
 route:
-  group_by: ["alertname", "project", "component"]
+  group_by: ["alertname", "project", "component", "namespace"]
   group_wait: 10s
   group_interval: 30s
   repeat_interval: 30m
@@ -25,6 +25,7 @@ receivers:
           {{ range .Alerts }}
           Status: {{ .Status }}
           Alert: {{ .Labels.alertname }}
+          Namespace: {{ .Labels.namespace }}
           Severity: {{ .Labels.severity }}
           Project: {{ .Labels.project }}
           Component: {{ .Labels.component }}
